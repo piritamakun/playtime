@@ -209,6 +209,12 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 #gamepadStatus{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:27;display:none;padding:6px 12px;background:#08131bdc;border:1px solid #39e6ff66;color:#7dfff0;font:11px Consolas,monospace;pointer-events:none}
 #gamepadStatus.on{display:block}
 .scr button:focus-visible{outline:2px solid #7dfff0;outline-offset:4px;box-shadow:0 0 18px #39e6ff66}
+#bootRecovery{display:none;position:fixed;inset:0;z-index:99999;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#142a3b 0%,#03070d 78%);color:#effaff;text-align:center;overflow:auto}
+#bootRecovery.show{display:grid}
+#bootRecovery .boot-card{width:min(620px,94vw);padding:28px 24px;background:#08131deF;border:1px solid #39e6ff88;box-shadow:0 18px 70px #000d,0 0 34px #00d5ff22}
+#bootRecovery h2{font-size:clamp(22px,4vw,32px);letter-spacing:2px;color:#7dfff0;margin-bottom:12px}
+#bootRecovery p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 18px}
+#bootRecovery button{min-width:220px}
 </style>
 </head><body>
 <div id="vig"></div><div id="hurt"></div>
@@ -293,7 +299,8 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
   <div id="friendChatFeed"><div class="friend-chat-line"><b>SYSTEM</b>フレンドマッチへようこそ。武器は使用できません。</div></div>
   <div id="friendChatForm"><input id="friendChatInput" maxlength="240" placeholder="メッセージを入力..."><button id="friendChatSend" type="button">送信</button></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<div id="bootRecovery" role="alert" aria-live="assertive"><section class="boot-card"><h2>NEON DISTRICT</h2><p id="bootRecoveryMessage">起動時の問題を検出しました。</p><button type="button" onclick="location.reload()">再読み込み</button></section></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="this.onerror=null;document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js&quot;><\\/script>')"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js"></script>
@@ -304,7 +311,19 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
 "use strict";
-const T=THREE,$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
+const $=i=>document.getElementById(i);
+function reportBootFailure(title,error){
+ const panel=$('bootRecovery'),message=$('bootRecoveryMessage');
+ if(!panel||!message)return;
+ const detail=error&&error.message?String(error.message):String(error||'原因を特定できませんでした');
+ message.textContent=title+'\n'+detail+'\n\nグラフィック設定を軽くして再読み込みしてください。問題が続く場合はブラウザーのハードウェアアクセラレーションとWebGLを確認してください。';
+ panel.classList.add('show');
+}
+if(typeof window.THREE==='undefined'){
+ reportBootFailure('3Dエンジンを読み込めませんでした',new Error('Three.js CDN unavailable'));
+ throw new Error('NEON DISTRICT requires Three.js');
+}
+const T=THREE,rnd=(a,b)=>a+Math.random()*(b-a);
 let S={sens:1,vol:.5,q:2,fx:true,dist:1,best:0,lang:'ja'};try{Object.assign(S,JSON.parse(localStorage.getItem('nd_set')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('nd_set',JSON.stringify(S))}catch(e){}};
 let playerId='';try{playerId=String(localStorage.getItem('nd_player_id')||'')}catch(e){}
@@ -316,16 +335,29 @@ if(deviceType!=='pc'&&deviceType!=='mobile'){
 try{if(localStorage.getItem('nd_graphics_boost_v1')!=='1'){if(deviceType==='pc')S.q=3;else if(deviceType==='mobile')S.q=Math.min(2,S.q);localStorage.setItem('nd_graphics_boost_v1','1');save()}}catch(e){}
 try{if(localStorage.getItem('nd_graphics_boost_v2')!=='1'){if(deviceType==='pc')S.q=3;else if(deviceType==='mobile')S.q=2;localStorage.setItem('nd_graphics_boost_v2','1');save()}}catch(e){}
 try{if(localStorage.getItem('nd_graphics_boost_v3')!=='1'){S.q=deviceType==='mobile'?2:3;localStorage.setItem('nd_graphics_boost_v3','1');save()}}catch(e){}
+try{if(localStorage.getItem('nd_graphics_safe_v4')!=='1'){
+ S.q=deviceType==='mobile'?1:2;
+ localStorage.setItem('nd_graphics_safe_v4','1');
+ save();
+}}catch(e){S.q=deviceType==='mobile'?1:2;}
 let friendUnlocked=false;try{friendUnlocked=localStorage.getItem('nd_friend_unlocked')==='1'}catch(e){}
 /* ---------- renderer ---------- */
-const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+let R;
+try{
+ R=new T.WebGLRenderer({antialias:false,powerPreference:'default',alpha:false,stencil:false,depth:true,failIfMajorPerformanceCaveat:false});
+}catch(primaryError){
+ try{R=new T.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false,stencil:false,depth:true})}
+ catch(fallbackError){reportBootFailure('このブラウザーで3D画面を作成できませんでした',fallbackError);throw fallbackError}
+}
 R.toneMapping=T.ACESFilmicToneMapping;R.outputEncoding=T.sRGBEncoding;R.toneMappingExposure=1.28;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=true;R.physicallyCorrectLights=true;R.sortObjects=true;R.outputEncoding=T.sRGBEncoding;R.setClearColor(0x101923,1);document.body.prepend(R.domElement);R.domElement.style.touchAction='none';
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();reportBootFailure('グラフィック処理が停止しました',new Error('WebGL context lost。ページを再読み込みしてください。'))});
+R.domElement.addEventListener('webglcontextrestored',()=>{reportBootFailure('グラフィック機能が復旧しました',new Error('再読み込みしてゲームを再起動してください。'))});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(75,1,.05,520);scene.add(cam);scene.fog=new T.Fog(0x8899aa,20,150);
 let composer=null,bloomPass=null;
 try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(R);composer.addPass(new T.RenderPass(scene,cam));bloomPass=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.72,.58,.74);composer.addPass(bloomPass)}}catch(e){composer=null;bloomPass=null}
 const hemi=new T.HemisphereLight(0xb9d9ff,0x332b25,.92),sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(hemi,sun,sun.target);
 const sc=sun.shadow.camera;sc.left=sc.bottom=-48;sc.right=sc.top=48;sc.near=1;sc.far=180;sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.radius=5.4;
-const QS=[{sh:0,pc:.25,far:110,fx:0,pr:.75,lamp:0},{sh:1024,pc:.65,far:180,fx:1,pr:1,lamp:.7},{sh:2048,pc:1.15,far:250,fx:2,pr:1.35,lamp:1.2},{sh:4096,pc:2.1,far:420,fx:3,pr:Math.min(devicePixelRatio||1,2.5),lamp:1.9}];
+const QS=[{sh:0,pc:.25,far:110,fx:0,pr:.75,lamp:0},{sh:1024,pc:.65,far:180,fx:1,pr:.95,lamp:.7},{sh:2048,pc:1.15,far:250,fx:2,pr:1.25,lamp:1.2},{sh:4096,pc:2.1,far:420,fx:3,pr:Math.min(devicePixelRatio||1,1.8),lamp:1.9}];
 const lamps=[];
 const nightLights=[],nightWindows=[],nightBulbs=[],waterSurfaces=[],waterRipples=[];
 let isRaining=false,rainSystem=null,weatherDelay=48,rainRemaining=0,wetness=0;
@@ -1436,7 +1468,8 @@ window.addEventListener('gamepadconnected',e=>{gamepadName=e.gamepad.id;$('gamep
 window.addEventListener('gamepaddisconnected',()=>{gamepadName='';gamepadPrevButtons=[];$('gamepadStatus').classList.remove('on')});
 
 let last=performance.now(),bobA=0,invTimer=0,netStateTimer=0;
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;updateWeather(dt);pollGamepad(dt);firing=mouseFiring||touchFiring||gamepadInput.fire;zoom=mouseZoom||touchZoom||gamepadInput.aim;japanClockTimer+=dt;if(japanClockTimer>=15){japanClockTimer=0;syncJapanTimeTheme(false)}
+let lastLoopError='';
+function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,(now-last)/1000);last=now;updateWeather(dt);pollGamepad(dt);firing=mouseFiring||touchFiring||gamepadInput.fire;zoom=mouseZoom||touchZoom||gamepadInput.aim;japanClockTimer+=dt;if(japanClockTimer>=15){japanClockTimer=0;syncJapanTimeTheme(false)}
 if(state=='play'&&!consoleVisible){gtime+=dt;pb=1;if(k.ArrowLeft)yaw+=2.2*dt*S.sens;if(k.ArrowRight)yaw-=2.2*dt*S.sens;if(k.ArrowUp)pitch=Math.min(1.35,pitch+1.6*dt*S.sens);if(k.ArrowDown)pitch=Math.max(-1.35,pitch-1.6*dt*S.sens);yaw-=gamepadInput.lookX*2.5*dt*S.sens;pitch=Math.max(-1.35,Math.min(1.35,pitch-gamepadInput.lookY*2.0*dt*S.sens));fT+=dt;fN++;if(fT>2){if(fN/fT<35&&dyn>.55){dyn-=.15;R.setPixelRatio(QS[S.q].pr*dyn);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(QS[S.q].pr*dyn);composer.setSize(innerWidth,innerHeight)}}fT=fN=0}
 const f=Math.max(-1,Math.min(1,(k.KeyW?1:0)-(k.KeyS?1:0)-gamepadInput.moveY)),s=Math.max(-1,Math.min(1,(k.KeyD?1:0)-(k.KeyA?1:0)+gamepadInput.moveX)),moving=f||s;const crouching=!!(gamepadInput.crouch||k.KeyC),bodyHeight=crouching?1.18:1.7;let sp=((k.ShiftLeft||gamepadInput.sprint)&&moving&&!zoom?7.8:4.8)*(zoom?.6:1)*(crouching?.58:1)*moveMultiplier;
 const flyActive=!!(consoleUnlocked&&flying);
@@ -1526,7 +1559,12 @@ else if(state=='title'||state=='modes'||state=='partySetup'||state=='partyLobby'
 updFX(dt);for(const o of TR)if(o.t>0){o.t-=dt;o.l.material.opacity=Math.max(0,o.t/.07);if(o.t<=0)o.l.visible=false}
 if(boomT>0){boomT-=dt;boomL.intensity*=Math.pow(.01,dt*3);if(boomT<=0)boomL.intensity=0}
 sun.position.set(P.x+spv.x,spv.y,P.z+spv.z);sun.target.position.set(P.x,0,P.z);sky.position.copy(cam.position);
-updatePremiumAtmosphere(dt);if(composer)composer.render();else R.render(scene,cam)}
+updatePremiumAtmosphere(dt);if(composer)composer.render();else R.render(scene,cam)
+}catch(err){
+ const key=String(err&&err.message||err);
+ if(key!==lastLoopError){lastLoopError=key;console.error('NEON DISTRICT render/update error:',err);reportBootFailure('ゲーム描画中にエラーが発生しました',err)}
+ try{R.render(scene,cam)}catch(renderError){console.error('Fallback render failed:',renderError)}
+}}
 document.addEventListener('mousedown',e=>{if(e.button==0&&!consoleVisible)firing=state=='play'&&locked});
 R.domElement.addEventListener('click',()=>{if(state==='play'&&mode===3&&!locked&&!consoleVisible)lock()});
 /* ---------- init ---------- */
@@ -2048,8 +2086,14 @@ on('partyJoinChoice',()=>{$('partyJoinPanel').style.display='flex';$('partyCreat
 
 $('langSelect').addEventListener('change',e=>{S.lang=e.target.value==='en'?'en':'ja';applyLanguage()});
 
-buildWorld();gbuild();mmBase();syncJapanTimeTheme(true);syncUI();resetW();setWeapon('rifle');applyLanguage();updateInventory();updateFriendModeButton();
-localAvatar=createPlayerAvatar(playerId||'PLAYER',!!consoleUnlocked);scene.add(localAvatar.g);localAvatar.g.visible=false;updateViewMode();
-if(playerId){$('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;show('title');initNetwork()}else show('idSetup');
-updateDeviceUI();syncJapanTimeTheme(false);requestAnimationFrame(loop);
+function bootStep(label,fn){try{fn()}catch(err){console.error('NEON DISTRICT startup step failed:',label,err);reportBootFailure('起動処理で問題が発生しました：'+label,err)}}
+bootStep('街の生成',buildWorld);
+bootStep('移動・衝突データ',gbuild);
+bootStep('ミニマップ',mmBase);
+bootStep('時間・天候',()=>syncJapanTimeTheme(true));
+bootStep('設定の反映',syncUI);
+bootStep('武器・UI',()=>{resetW();setWeapon('rifle');applyLanguage();updateInventory();updateFriendModeButton()});
+bootStep('プレイヤー表示',()=>{localAvatar=createPlayerAvatar(playerId||'PLAYER',!!consoleUnlocked);scene.add(localAvatar.g);localAvatar.g.visible=false;updateViewMode()});
+bootStep('初期画面',()=>{if(playerId){$('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;show('title');initNetwork()}else show('idSetup');updateDeviceUI();syncJapanTimeTheme(false)});
+bootStep('描画開始',()=>requestAnimationFrame(loop));
 </script></body></html>
