@@ -418,7 +418,7 @@ const pixel=Math.min(q.pr,deviceType==='mobile'?1.35:2.5);R.setPixelRatio(pixel)
 lamps.forEach((l,i)=>{if(!l)return;l.visible=q.lamp>0&&(theme===2||q.fx>=2||i<6);l.intensity=q.lamp*(l.userData.i||0)*(theme===2?1.35:1)});
 const nightCount=[6,10,14,nightLights.length][S.q],nightPower=[.72,1.25,1.85,2.55][S.q];
 nightLights.forEach((l,i)=>{if(!l)return;l.visible=theme===2&&i<nightCount;l.intensity=theme===2&&i<nightCount?nightPower*(l.userData.baseIntensity||0):0});
-nightWindows.forEach(o=>{if(o)o.visible=theme===2});nightBulbs.forEach(o=>{if(o)o.visible=theme===2});GL.forEach(g=>{if(g)g.visible=q.fx>=1});scene.environment=q.fx>=2&&envTex?envTex:null;hemi.intensity=THEMES[theme].hi*(q.fx>=2?.72:1);$('vig').style.display=S.fx&&q.fx>0?'block':'none';R.domElement.style.filter=S.fx&&q.fx>=3?'contrast(1.13) saturate(1.27) brightness(1.015)':S.fx&&q.fx>=2?'contrast(1.1) saturate(1.22)':'none';
+nightWindows.forEach(o=>{if(o)o.visible=theme===2});nightBulbs.forEach(o=>{if(o)o.visible=theme===2});GL.forEach(g=>{if(g)g.visible=q.fx>=1});scene.environment=q.fx>=1&&envTex?envTex:null;hemi.intensity=THEMES[theme].hi*(q.fx>=2?.72:1);$('vig').style.display=S.fx&&q.fx>0?'block':'none';R.domElement.style.filter=S.fx&&q.fx>=3?'contrast(1.13) saturate(1.27) brightness(1.015)':S.fx&&q.fx>=2?'contrast(1.1) saturate(1.22)':'none';
 scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true})}
 addEventListener('resize',applyQ);
 /* ---------- themes / sky ---------- */
@@ -470,13 +470,13 @@ const M={
  conc2:new T.MeshStandardMaterial({map:tex('#c8c3b8','#4c555b',190,1),bumpMap:bumpTex(1,.72),bumpScale:.105,roughness:.86,metalness:.06}),
  ground:new T.MeshStandardMaterial({map:tex('#687177','#242b30',360,28),bumpMap:bumpTex(28,.65),bumpScale:.12,roughness:.97}),
  asph:new T.MeshStandardMaterial({map:tex('#252a30','#080b0e',320,16,8),bumpMap:bumpTex(16,.55),bumpScale:.085,roughness:.91,metalness:.02}),
- metal:new T.MeshStandardMaterial({map:tex('#56616b','#18212b',95,1,5),bumpMap:bumpTex(1,.35),bumpScale:.035,roughness:.31,metalness:.88}),
- glass:new T.MeshPhysicalMaterial({color:0x8edfff,transparent:true,opacity:.3,roughness:.045,metalness:.65,clearcoat:1,clearcoatRoughness:.06,reflectivity:.9}),
- red:new T.MeshStandardMaterial({map:tex('#a8323b','#200',150,1,8),bumpMap:bumpTex(1,.4),bumpScale:.04,roughness:.42,metalness:.68}),
- blue:new T.MeshStandardMaterial({map:tex('#2e6f9c','#012',150,1,8),bumpMap:bumpTex(1,.4),bumpScale:.04,roughness:.42,metalness:.68}),
- orange:new T.MeshStandardMaterial({map:tex('#d98a2b','#210',150,1,8),bumpMap:bumpTex(1,.4),bumpScale:.04,roughness:.43,metalness:.62}),
- wood:new T.MeshStandardMaterial({map:tex('#8b6a45','#321',190,1,16),bumpMap:bumpTex(1,1.1),bumpScale:.18,roughness:.82}),
- barrel:new T.MeshStandardMaterial({color:0xd8353f,roughness:.38,metalness:.72}),lamp:new T.MeshBasicMaterial({color:0xfff2c0}),neon:new T.MeshBasicMaterial({color:0x39e6ff})
+ metal:new T.MeshPhysicalMaterial({map:tex('#56616b','#18212b',95,1,5),bumpMap:bumpTex(1,.35),bumpScale:.04,roughness:.28,metalness:.9,clearcoat:.22,clearcoatRoughness:.2,envMapIntensity:1.5}),
+ glass:new T.MeshPhysicalMaterial({color:0x8edfff,transparent:true,opacity:.34,roughness:.035,metalness:.32,clearcoat:1,clearcoatRoughness:.025,reflectivity:1,envMapIntensity:1.5}),
+ red:new T.MeshPhysicalMaterial({map:tex('#a8323b','#200',150,1,8),bumpMap:bumpTex(1,.4),bumpScale:.04,roughness:.38,metalness:.58,clearcoat:.82,clearcoatRoughness:.18,envMapIntensity:1.25}),
+ blue:new T.MeshPhysicalMaterial({map:tex('#2e6f9c','#012',150,1,8),bumpMap:bumpTex(1,.4),bumpScale:.04,roughness:.38,metalness:.58,clearcoat:.82,clearcoatRoughness:.18,envMapIntensity:1.25}),
+ orange:new T.MeshPhysicalMaterial({map:tex('#d98a2b','#210',150,1,8),bumpMap:bumpTex(1,.4),bumpScale:.04,roughness:.39,metalness:.54,clearcoat:.78,clearcoatRoughness:.2,envMapIntensity:1.25}),
+ wood:new T.MeshPhysicalMaterial({map:tex('#8b6a45','#321',190,1,16),bumpMap:bumpTex(1,1.1),bumpScale:.2,roughness:.84,metalness:.015,clearcoat:.06,clearcoatRoughness:.5}),
+ barrel:new T.MeshPhysicalMaterial({color:0xd8353f,roughness:.34,metalness:.62,clearcoat:.8,clearcoatRoughness:.16,envMapIntensity:1.25}),lamp:new T.MeshBasicMaterial({color:0xfff2c0}),neon:new T.MeshBasicMaterial({color:0x39e6ff})
 };
 /* ---------- world ---------- */
 const C=[],W=[],CP=[],barrels=[],breakableMeshes=[],allBreakableMeshes=[],INDOOR_ZONES=[];let H=5,YO=0;
@@ -693,7 +693,7 @@ function wtex(){const c=document.createElement('canvas');c.width=64;c.height=128
 const SKM=new T.MeshStandardMaterial({color:0x232b3d,roughness:.8,emissive:0xffffff,emissiveMap:wtex(),emissiveIntensity:.5});
 function dtex(k){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');if(k){const gr=g.createRadialGradient(128,128,5,128,128,120);gr.addColorStop(0,'rgba(10,8,5,.5)');gr.addColorStop(1,'rgba(10,8,5,0)');g.fillStyle=gr;g.fillRect(0,0,256,256)}else{g.strokeStyle='rgba(10,10,12,.75)';for(let n=0;n<4;n++){let x=128,y=128,a=Math.random()*6.28;g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);for(let i=0;i<14;i++){a+=rnd(-.7,.7);x+=Math.cos(a)*14;y+=Math.sin(a)*14;g.lineTo(x,y)}g.stroke()}}return new T.CanvasTexture(c)}
 function decals(){const dm=[dtex(0),dtex(1)];for(let i=0;i<44;i++){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:dm[i%2],transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.x=-Math.PI/2;m.rotation.z=rnd(0,6);m.position.set(rnd(-46,46),.04,rnd(-46,46));m.scale.setScalar(rnd(2.5,7));scene.add(m)}}
-let pm=null,envRT=null,envTex=null;function envUpd(){try{if(!pm)pm=new T.PMREMGenerator(R);const ms=new T.Scene();ms.add(new T.Mesh(sky.geometry,sky.material));const rt=pm.fromScene(ms,0,.1,520);if(envRT)envRT.dispose();envRT=rt;envTex=rt.texture;scene.environment=QS[S.q].fx>=2?envTex:null}catch(e){envTex=null}}
+let pm=null,envRT=null,envTex=null;function envUpd(){try{if(!pm)pm=new T.PMREMGenerator(R);const ms=new T.Scene();ms.add(new T.Mesh(sky.geometry,sky.material));const rt=pm.fromScene(ms,0,.1,520);if(envRT)envRT.dispose();envRT=rt;envTex=rt.texture;scene.environment=QS[S.q].fx>=1?envTex:null}catch(e){envTex=null}}
 function tower(){const x1=28,x2=44,z1=-24,z2=-12,m=M.conc2;INDOOR_ZONES.push({x1:x1+.2,x2:x2-.2,z1:z1+.2,z2:z2-.2,roofY:6.75});H=3.2;YO=0;
 wall('x',x1,x2,z1,[[31,34,'w'],[38,41,'w']],m);wall('x',x1,x2,z2,[[33,35.5,'d']],m);wall('z',z1,z2,x1,[[-20,-18,'d']],m);wall('z',z1,z2,x2,[[-22,-19,'w']],m);wall('z',z1,z2,36,[[-18,-16,'d']],m);
 bx(36,-18,16,12,-.1,.02,M.conc,false,false);bx((x1+41.2)/2,-18,41.2-x1,12,3,3.3,M.conc);bx(43.8,-18,.4,12,3,3.3,M.conc);bx(42.4,-23.15,2.4,1.7,3,3.3,M.conc);
@@ -1425,7 +1425,7 @@ function refreshLocalAvatar(){if(!localAvatar)return;const map=localAvatar.label
 const scrs=['idSetup','title','newsScreen','modes','partySetup','partyLobby','ctrl','set','pause','over','res','codeGate','additionalContent'];
 let additionalContentUnlocked=false,addonItems=[];
 try{additionalContentUnlocked=localStorage.getItem('nd_additional_content_unlocked')==='1'}catch(e){}
-try{const saved=JSON.parse(localStorage.getItem('nd_addon_items_v1')||'[]');if(Array.isArray(saved))addonItems=saved.slice(0,30)}catch(e){addonItems=[]}
+try{const saved=JSON.parse(localStorage.getItem('nd_addon_items_v1')||'[]');if(Array.isArray(saved))addonItems=saved.filter(x=>x&&typeof x==='object'&&typeof x.title==='string'&&typeof x.description==='string').slice(0,30)}catch(e){addonItems=[]}
 function updateAdditionalContentButton(){const b=$('additionalContentButton');if(b)b.style.display=additionalContentUnlocked?'block':'none'}
 function updateDeviceUI(){document.body.classList.toggle('device-mobile',deviceType==='mobile');const visible=deviceType==='mobile'&&state==='play';$('touchControls').classList.toggle('visible',visible);$('deviceSelect').value=deviceType||'pc';if(mode===3){$('touchButtons').style.display='none'}else{$('touchButtons').style.display='grid'}}
 function show(id){scrs.forEach(s=>$(s).classList.toggle('on',s==id));updateAdditionalContentButton();$('hud').style.display=id?'none':'block';$('viewToggleWrap').style.display=state==='play'&&!id?'flex':'none';if(!id)$('hud').style.display='block';if(id==='modes')updateFriendModeButton();const ml=$('mapRotationLabel');if(ml)ml.textContent=activeMap==='harbor'?'本日のマップ：工業港湾地区':'本日のマップ：ネオンシティ';updateDeviceUI()}
