@@ -286,7 +286,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
    <div id="addonList"><div class="addon-empty">まだコンテンツがありません。左側から追加してください。</div></div>
   </section>
  </div>
- <div class="addon-tools"><button id="addonExport" type="button">JSONを書き出す</button><label class="addon-import-label" for="addonImportFile">JSONを読み込む</label><input id="addonImportFile" type="file" accept=".json,application/json"><button class="bk" type="button">ロビーへ戻る</button></div>
+ <div class="addon-tools"><button id="addonExport" type="button">JSONを書き出す</button><label class="addon-import-label" for="addonImportFile">JSONを読み込む</label><input id="addonImportFile" type="file" accept=".json,application/json"><button id="addonBack" type="button">ロビーへ戻る</button></div>
 </div>
 <div class="scr" id="newsScreen"><h2>NEWS</h2><div class="news-panel"><div class="news-mystery">？？？</div><div class="news-copy">初アプデAdminアビューズ</div><div class="news-stamp">NEON DISTRICT // UPDATE NOTICE</div></div><button id="newsBack" type="button">ロビーへ戻る</button></div>
 <div class="scr" id="modes"><h2>MODE SELECT</h2><button id="m1">通常モード（サバイバル）</button><button id="m2">ウェーブモード（10ウェーブ）</button><button id="friendModeButton" disabled>🔒 フレンドマッチ</button><button id="partyModeButton">パーティーモード</button><button class="bk">戻る</button></div>
@@ -1506,7 +1506,7 @@ on('addonExport',()=>{
 });
 $('addonImportFile').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
- if(file.size>3*1024*1024){$('addonFeedback').textContent='JSONファイルは3MB以下にしてください。';e.target.value='';return}
+ if(file.size>8*1024*1024){$('addonFeedback').textContent='JSONファイルは8MB以下にしてください。';e.target.value='';return}
  const reader=new FileReader();reader.onload=()=>{
   try{
    const data=JSON.parse(String(reader.result||'')),incoming=Array.isArray(data)?data:data.items;
@@ -1518,7 +1518,7 @@ $('addonImportFile').addEventListener('change',e=>{
  };reader.onerror=()=>{$('addonFeedback').textContent='ファイルを読み込めませんでした。';e.target.value=''};reader.readAsText(file);
 });
 function openAdditionalContent(){if(!additionalContentUnlocked){msg('追加コンテンツ機能がロックされています');return}renderAddonItems();$('addonFeedback').textContent='';show('additionalContent')}
-on('additionalContentButton',openAdditionalContent);
+on('additionalContentButton',openAdditionalContent);on('addonBack',()=>show('title'));
 on('b1',()=>{ac();show('modes')});on('newsButton',()=>{back='title';show('newsScreen')});on('newsBack',()=>show('title'));on('b2',()=>{back='title';show('set')});on('b3',()=>{back='title';show('ctrl')});
 on('m1',()=>start(1));on('m2',()=>start(2));on('partyModeButton',()=>openPartySetup());document.querySelectorAll('.bk').forEach(b=>b.onclick=()=>show(back=='pause'?'pause':'title'));
 on('p1',resume);on('p2',()=>{back='pause';show('set')});on('p3',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});on('o1',()=>showRes(false));on('r1',()=>{if(mode===4&&partyIsHost)startPartyMatch();else if(mode===4&&partyConn&&partyConn.open){state='title';if(localAvatar)localAvatar.g.visible=false;partySetLobbyStatus('ホストの開始を待っています。');show('partyLobby')}else start(mode,true)});on('r2',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});
