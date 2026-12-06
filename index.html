@@ -209,7 +209,18 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 #gamepadStatus{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:27;display:none;padding:6px 12px;background:#08131bdc;border:1px solid #39e6ff66;color:#7dfff0;font:11px Consolas,monospace;pointer-events:none}
 #gamepadStatus.on{display:block}
 .scr button:focus-visible{outline:2px solid #7dfff0;outline-offset:4px;box-shadow:0 0 18px #39e6ff66}
-</style></head><body>
+</style><style>
+#deviceSetup{z-index:10000;pointer-events:auto;min-height:100vh;min-height:100svh;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;justify-content:center}
+#deviceSetup .device-choices{width:min(760px,100%);gap:clamp(12px,2.5vw,22px);margin:12px auto}
+#deviceSetup .device-choices button{flex:1 1 260px;width:auto;min-width:min(260px,100%);max-width:340px;min-height:clamp(132px,22vh,194px);padding:18px;touch-action:manipulation;pointer-events:auto;position:relative;z-index:1}
+#deviceSetup .device-brand,#deviceSetup h2,#deviceSetup p{max-width:min(720px,100%);margin-left:auto;margin-right:auto}
+#deviceSetup .device-brand{font-size:clamp(11px,2.4vw,14px);letter-spacing:clamp(3px,1vw,6px)}
+#deviceSetup h2{font-size:clamp(23px,5vw,34px);letter-spacing:clamp(1px,.8vw,6px)}
+#deviceSetup p{font-size:clamp(12px,2.2vw,15px)}
+#deviceSetup button:focus-visible{outline:3px solid #d8ffff;outline-offset:4px}
+@media(max-width:560px){#deviceSetup{justify-content:flex-start;padding-top:max(28px,env(safe-area-inset-top));gap:10px}#deviceSetup .device-choices{flex-direction:column;align-items:stretch;width:min(420px,100%);gap:12px}#deviceSetup .device-choices button{flex:none;width:100%;max-width:none;min-width:0;min-height:116px;flex-direction:row;justify-content:flex-start;padding:16px 20px;text-align:left}#deviceSetup .device-choices button .device-emoji{font-size:36px;width:52px}#deviceSetup .device-choices button b{font-size:19px}#deviceSetup .device-choices button small{margin-left:auto;max-width:44%;font-size:10px;line-height:1.4}#deviceSetup .device-note{margin-top:5px}}
+</style>
+</head><body>
 <div id="vig"></div><div id="hurt"></div>
 <div id="hud"><div id="cross"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div><div id="hit"></div><div id="scope"></div><canvas id="mm" width="160" height="160"></canvas>
 <div id="tl"><div id="wv"></div><div id="en"></div><div id="timeOfDay"></div></div><div id="tr"><div>SCORE <b id="sc">0</b></div><div>KILLS <b id="kl">0</b></div><div id="tm"></div></div>
@@ -229,7 +240,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 
 <div class="scr on" id="deviceSetup"><div class="device-brand">NEON DISTRICT <span>DEVICE SETUP</span></div><h2>プレイする端末を選択</h2><p>操作方法とグラフィック設定を端末に合わせます</p><div class="device-choices"><button id="choosePC" type="button"><span class="device-emoji">▣</span><b>PC</b><small>キーボード・マウス操作</small></button><button id="chooseMobile" type="button"><span class="device-emoji">▯</span><b>スマートフォン</b><small>タッチ操作・モバイル画質</small></button></div><p class="device-note">この設定はあとから設定画面で変更できます</p></div>
 <div class="scr" id="idSetup"><h2>PLAYER NAME</h2><p>ゲーム内で表示するプレイヤー名を設定してください</p><input id="firstPlayerId" maxlength="32" autocomplete="off" placeholder="プレイヤー名"><p>日本語・英数字など／1〜16文字</p><p id="idSetupStatus" class="id-feedback"></p><button id="saveFirstPlayerId">IDを保存して開始</button></div>
-<div class="scr" id="title"><h1>NEON DISTRICT</h1><p>TACTICAL FPS — ONLINE CITY ARENA</p><p id="lobbyStatus">P2P AUTO · CONNECTING</p><p id="jstLabel" class="jst-label">日本時間を確認中...</p><button id="b1">ゲームスタート</button><button id="b2">設定</button><button id="b3">操作方法</button><button id="b4">コード</button><button id="newsButton" type="button">ニュース</button></div>
+<div class="scr" id="title"><h1>NEON DISTRICT</h1><p>TACTICAL FPS — ONLINE CITY ARENA</p><p id="lobbyStatus">P2P AUTO · CONNECTING</p><p id="jstLabel" class="jst-label">日本時間を確認中...</p><p id="mapRotationLabel" class="jst-label">DAILY MAP ROTATION</p><button id="b1">ゲームスタート</button><button id="b2">設定</button><button id="b3">操作方法</button><button id="b4">コード</button><button id="newsButton" type="button">ニュース</button></div>
 
 <div class="scr" id="newsScreen"><h2>NEWS</h2><div class="news-panel"><div class="news-mystery">？？？</div><div class="news-copy">初アプデAdminアビューズ</div><div class="news-stamp">NEON DISTRICT // UPDATE NOTICE</div></div><button id="newsBack" type="button">ロビーへ戻る</button></div>
 <div class="scr" id="modes"><h2>MODE SELECT</h2><button id="m1">通常モード（サバイバル）</button><button id="m2">ウェーブモード（10ウェーブ）</button><button id="friendModeButton" disabled>🔒 フレンドマッチ</button><button id="partyModeButton">パーティーモード</button><button class="bk">戻る</button></div>
@@ -273,6 +284,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
       <label class="console-label" for="consoleCommand">GAME SCRIPT / COMMAND</label>
       <div class="editor-shell"><div id="codeGutter">1</div><textarea id="consoleCommand" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="// NEON DISTRICT command editor
 // 例: フレンドマッチ解除
+// 例: 雨を降らせる
 // 例: 自分にロケランを与える
 "></textarea></div>
       <div class="editor-footer"><span>UTF-8 · COMMAND MODE</span><span>CTRL + ENTER : RUN</span></div>
@@ -322,12 +334,13 @@ const hemi=new T.HemisphereLight(0xb9d9ff,0x332b25,.92),sun=new T.DirectionalLig
 const sc=sun.shadow.camera;sc.left=sc.bottom=-48;sc.right=sc.top=48;sc.near=1;sc.far=180;sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.radius=4;
 const QS=[{sh:0,pc:.25,far:110,fx:0,pr:.75,lamp:0},{sh:1024,pc:.65,far:180,fx:1,pr:1,lamp:.7},{sh:2048,pc:1.15,far:250,fx:2,pr:1.35,lamp:1.2},{sh:4096,pc:2.1,far:360,fx:3,pr:Math.min(devicePixelRatio||1,2.5),lamp:1.9}];
 const lamps=[];
-const nightLights=[],nightWindows=[],nightBulbs=[];
+const nightLights=[],nightWindows=[],nightBulbs=[],waterSurfaces=[],waterRipples=[];
 let isRaining=false,rainSystem=null,weatherDelay=48,rainRemaining=0,wetness=0;
+const activeMap=(()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const key=parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>p.value).join('');let h=2166136261;for(const ch of key+'NEON-DISTRICT-MAP-ROTATION')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)&1?'harbor':'metro'})();
 function applyQ(){dyn=1;S.q=Math.max(0,Math.min(deviceType==='mobile'?2:3,Number(S.q)||0));const q=QS[S.q];R.shadowMap.enabled=q.sh>0;sun.castShadow=q.sh>0;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
 const pixel=Math.min(q.pr,deviceType==='mobile'?1.35:2.5);R.setPixelRatio(pixel);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(innerWidth,innerHeight)}if(bloomPass){bloomPass.strength=[.14,.34,.66,.86][S.q];bloomPass.radius=.58;bloomPass.threshold=.72}cam.aspect=innerWidth/innerHeight;cam.far=q.far*S.dist;cam.updateProjectionMatrix();scene.fog.near=cam.far*.22;scene.fog.far=cam.far*.94;R.toneMappingExposure=THEMES[theme].ex;
 lamps.forEach((l,i)=>{l.visible=q.lamp>0&&(theme===2||q.fx>=2||i<6);l.intensity=q.lamp*l.userData.i*(theme===2?1.35:1)});
-const nightCount=[0,8,12,nightLights.length][S.q],nightPower=[0,1.35,2.05,2.8][S.q];
+const nightCount=[6,10,14,nightLights.length][S.q],nightPower=[.72,1.25,1.85,2.55][S.q];
 nightLights.forEach((l,i)=>{l.visible=theme===2&&i<nightCount;l.intensity=theme===2&&i<nightCount?nightPower*l.userData.baseIntensity:0});
 nightWindows.forEach(o=>{o.visible=theme===2});nightBulbs.forEach(o=>{o.visible=theme===2});GL.forEach(g=>g.visible=q.fx>=1);scene.environment=q.fx>=2&&envTex?envTex:null;hemi.intensity=THEMES[theme].hi*(q.fx>=2?.72:1);$('vig').style.display=S.fx&&q.fx>0?'block':'none';R.domElement.style.filter=S.fx&&q.fx>=3?'contrast(1.13) saturate(1.27) brightness(1.015)':S.fx&&q.fx>=2?'contrast(1.1) saturate(1.22)':'none';
 scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true})}
@@ -641,7 +654,7 @@ function premiumVisualUpgrade(){
  const shell=new T.MeshStandardMaterial({color:0x1c2e3a,roughness:.28,metalness:.58});
  const glowM=new T.MeshStandardMaterial({color:0x39e6ff,emissive:0x1aaacb,emissiveIntensity:.8,roughness:.22,metalness:.5});
  const addBox=(x,y,z,w,h,d,mat,shadow=true)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o};
- const specs=[[-29,-28,26,20,0xff4655],[31,25,26,22,0x39e6ff],[-33,26,18,16,0xffb02e],[-38,-3,16,20,0x39e6ff],[35,-38,20,13,0xffb02e],[.5,41.5,25,11,0xb26bff]];
+ const specs=activeMap==='harbor'?[[ -30,-28,32,26,0xffb02e],[30,26.5,32,29,0x39e6ff],[-33.5,30.5,23,25,0xff4655],[-38,-1.5,18,21,0xffb02e],[36,-37,22,16,0x39e6ff],[0,42,30,14,0xb26bff]]:[[-29,-28,26,20,0xff4655],[31,25,26,22,0x39e6ff],[-33,26,18,16,0xffb02e],[-38,-3,16,20,0x39e6ff],[35,-38,20,13,0xffb02e],[.5,41.5,25,11,0xb26bff]];
  for(let bi=0;bi<specs.length;bi++){
   const [cx,cz,w,d,color]=specs[bi];
   for(const side of [-1,1]){
@@ -687,7 +700,10 @@ function premiumVisualUpgrade(){
  // High-detail road paint, access covers, drainage grates and puddles.
  const paint=new T.MeshStandardMaterial({color:0xe8e5d7,roughness:.83,metalness:.02});
  const drain=new T.MeshStandardMaterial({color:0x11191e,roughness:.7,metalness:.65});
- const puddle=new T.MeshPhysicalMaterial({color:0x7596a8,roughness:.12,metalness:.38,transparent:true,opacity:.27,clearcoat:1,depthWrite:false});
+ const waterCanvas=document.createElement('canvas');waterCanvas.width=waterCanvas.height=256;const wg=waterCanvas.getContext('2d');wg.fillStyle='rgb(128,128,255)';wg.fillRect(0,0,256,256);
+ for(let yy=0;yy<256;yy++)for(let xx=0;xx<256;xx++){const wave=Math.sin(xx*.17+Math.sin(yy*.055)*2)*9+Math.cos(yy*.13)*6;const v=Math.max(0,Math.min(255,128+wave));wg.fillStyle='rgb('+v+','+(128+Math.cos(xx*.12)*8)+',250)';wg.fillRect(xx,yy,1,1)}
+ const waterNormal=new T.CanvasTexture(waterCanvas);waterNormal.wrapS=waterNormal.wrapT=T.RepeatWrapping;waterNormal.repeat.set(2.6,2.6);waterNormal.anisotropy=Math.min(R.capabilities.getMaxAnisotropy(),16);
+ const puddle=new T.MeshPhysicalMaterial({color:0x8aaebf,roughness:.055,metalness:.42,transparent:true,opacity:.58,clearcoat:1,clearcoatRoughness:.018,reflectivity:1,normalMap:waterNormal,normalScale:new T.Vector2(.55,.55),depthWrite:false,envMapIntensity:1.25});
  const flat=(x,z,w,d,mat)=>{const o=new T.Mesh(new T.PlaneGeometry(w,d),mat);o.rotation.x=-Math.PI/2;o.position.set(x,.046,z);o.receiveShadow=true;scene.add(o);return o};
  for(const z of [-7.2,7.2])for(let i=0;i<11;i++)flat(-4.8+i*.96,z,.47,8.5,paint);
  for(const x of [-7.2,7.2])for(let i=0;i<10;i++)flat(x,-4.1+i*.91,8.1,.46,paint);
@@ -700,7 +716,7 @@ function premiumVisualUpgrade(){
   addBox(x,.05,z,1.55,.06,.46,drain,false);
   for(let k=0;k<9;k++)addBox(x-.64+k*.16,.09,z,.035,.025,.4,steel,false);
  }
- for(const [x,z,rot] of [[-10,-5,0],[10,5,0],[-5,10,Math.PI/2],[5,-10,Math.PI/2]]){const q=flat(x,z,3.8,1.45,puddle);q.rotation.z=rot}
+ for(const [x,z,rot] of [[-10,-5,0],[10,5,0],[-5,10,Math.PI/2],[5,-10,Math.PI/2]]){const q=flat(x,z,3.8,1.45,puddle);q.rotation.z=rot;waterSurfaces.push(q);for(let k=0;k<3;k++){const ring=new T.Mesh(new T.RingGeometry(.16,.205,36),new T.MeshBasicMaterial({color:0xc9efff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(x+(Math.random()-.5)*1.8,.057,z+(Math.random()-.5)*.58);scene.add(ring);waterRipples.push({mesh:ring,phase:Math.random()*1.8})}}
  // Traffic signals add readable street scale around the junction.
  const signalBody=new T.MeshStandardMaterial({color:0x18232b,roughness:.42,metalness:.68});
  for(const [x,z,rot] of [[-8,-8,0],[8,8,Math.PI],[8,-8,Math.PI/2],[-8,8,-Math.PI/2]]){
@@ -732,7 +748,7 @@ function buildNightLighting(){
  const warm=new T.MeshStandardMaterial({color:0xffd59a,emissive:0xffa94f,emissiveIntensity:1.8,roughness:.28,metalness:.08});
  const cool=new T.MeshStandardMaterial({color:0xb7eaff,emissive:0x58c9ff,emissiveIntensity:1.45,roughness:.24,metalness:.12});
  const amberBulb=new T.MeshBasicMaterial({color:0xffd59a});
- const specs=[[-29,-28,26,20], [31,25,26,22], [-33,26,18,16], [-38,-3,16,20], [35,-38,20,13], [.5,41.5,25,11]];
+ const specs=activeMap==='harbor'?[[ -30,-28,32,26],[30,26.5,32,29],[-33.5,30.5,23,25],[-38,-1.5,18,21],[36,-37,22,16],[0,42,30,14]]:[[-29,-28,26,20],[31,25,26,22],[-33,26,18,16],[-38,-3,16,20],[35,-38,20,13],[.5,41.5,25,11]];
  const addPane=(x,y,z,w,h,rot,mat)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,.055),mat);o.position.set(x,y,z);o.rotation.y=rot;o.visible=false;scene.add(o);nightWindows.push(o)};
  for(let bi=0;bi<specs.length;bi++){
   const [cx,cz,w,d]=specs[bi];
@@ -767,18 +783,19 @@ function updatePremiumAtmosphere(dt){
 
 
 function initWeather(){
- const count=deviceType==='mobile'?520:1250,positions=new Float32Array(count*2*3),drops=[];
+ const count=deviceType==='mobile'?520:1250,positions=new Float32Array(count*4*3),indices=new Uint16Array(count*6),drops=[];
  for(let i=0;i<count;i++){
-  const d={x:rnd(-28,28),y:rnd(9,42),z:rnd(-28,28),speed:rnd(27,43),slant:rnd(.12,.34)};
-  drops.push(d);const p=i*6;positions[p]=d.x;positions[p+1]=d.y;positions[p+2]=d.z;positions[p+3]=d.x+d.slant;positions[p+4]=d.y-1;positions[p+5]=d.z-.08;
+  const d={x:rnd(-28,28),y:rnd(9,42),z:rnd(-28,28),speed:rnd(27,43),slant:rnd(.12,.34)};drops.push(d);
+  const p=i*12,b=i*4;positions[p]=d.x-.014;positions[p+1]=d.y;positions[p+2]=d.z;positions[p+3]=d.x+.014;positions[p+4]=d.y;positions[p+5]=d.z;positions[p+6]=d.x+d.slant+.012;positions[p+7]=d.y-1.18;positions[p+8]=d.z-.09;positions[p+9]=d.x+d.slant-.012;positions[p+10]=d.y-1.18;positions[p+11]=d.z-.09;
+  const q=i*6;indices[q]=b;indices[q+1]=b+1;indices[q+2]=b+2;indices[q+3]=b;indices[q+4]=b+2;indices[q+5]=b+3;
  }
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.attributes.position.setUsage(T.DynamicDrawUsage);
- const mat=new T.LineBasicMaterial({color:0xa9d7ef,transparent:true,opacity:deviceType==='mobile'?.28:.42,depthWrite:false});
- const lines=new T.LineSegments(geo,mat);lines.frustumCulled=false;lines.visible=false;scene.add(lines);rainSystem={count,drops,geo,lines};weatherDelay=rnd(28,72);isRaining=false;rainRemaining=0;
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setIndex(new T.BufferAttribute(indices,1));geo.attributes.position.setUsage(T.DynamicDrawUsage);
+ const mat=new T.MeshBasicMaterial({color:0xb7e3f7,transparent:true,opacity:deviceType==='mobile'?.30:.48,depthWrite:false,side:T.DoubleSide});
+ const lines=new T.Mesh(geo,mat);lines.frustumCulled=false;lines.visible=false;scene.add(lines);rainSystem={count,drops,geo,lines};weatherDelay=rnd(28,72);isRaining=false;rainRemaining=0;
 }
-function setRainState(on){
- if(isRaining===on)return;isRaining=on;if(rainSystem)rainSystem.lines.visible=on;
- if(on){weatherDelay=0;rainRemaining=rnd(20,42)}else{weatherDelay=rnd(48,128);rainRemaining=0}
+function setRainState(on,duration=0){
+ if(isRaining===on){if(on&&duration>0)rainRemaining=duration;return}isRaining=on;if(rainSystem)rainSystem.lines.visible=on;
+ if(on){weatherDelay=0;rainRemaining=duration>0?duration:rnd(20,42)}else{weatherDelay=rnd(48,128);rainRemaining=0}
 }
 function updateWeather(dt){
  if(!rainSystem)initWeather();
@@ -786,43 +803,84 @@ function updateWeather(dt){
  wetness=Math.max(0,Math.min(1,wetness+((isRaining?1:0)-wetness)*Math.min(1,dt*.34)));
  M.asph.roughness=.91-wetness*.68;M.asph.metalness=.02+wetness*.20;M.asph.envMapIntensity=.55+wetness*.9;
  M.ground.roughness=.97-wetness*.48;M.ground.metalness=wetness*.08;
+ waterSurfaces.forEach(o=>{o.material.roughness=.09-wetness*.045;o.material.opacity=.55+wetness*.13;o.material.envMapIntensity=1.15+wetness*.9;o.material.normalScale.set(isRaining?.72:.42,isRaining?.72:.42)});
+ waterRipples.forEach(o=>{o.phase+=dt;if(isRaining){const k=(o.phase%1.45)/1.45;o.mesh.visible=true;o.mesh.scale.setScalar(.45+k*2.15);o.mesh.material.opacity=(1-k)*.31}else{o.mesh.visible=false;o.mesh.material.opacity=0}});
  if(!rainSystem||!isRaining)return;
  const {count,drops,geo,lines}=rainSystem,attr=geo.attributes.position;lines.position.set(cam.position.x,0,cam.position.z);const cy=cam.position.y;
  for(let i=0;i<count;i++){
   const d=drops[i];d.y-=d.speed*dt;d.x+=d.slant*dt*5;d.z-=dt*1.25;
   if(d.y<Math.max(1,cy-1)){d.x=rnd(-28,28);d.y=cy+rnd(16,43);d.z=rnd(-28,28);d.speed=rnd(27,43)}
-  const p=i*2;attr.setXYZ(p,d.x,d.y,d.z);attr.setXYZ(p+1,d.x+d.slant,d.y-.95,d.z-.09);
- }
- attr.needsUpdate=true;
+  const p=i*4;attr.setXYZ(p,d.x-.014,d.y,d.z);attr.setXYZ(p+1,d.x+.014,d.y,d.z);attr.setXYZ(p+2,d.x+d.slant+.012,d.y-1.18,d.z-.09);attr.setXYZ(p+3,d.x+d.slant-.012,d.y-1.18,d.z-.09);
+ }attr.needsUpdate=true;
 }
 
+function buildMetroLayout(){
+ H=5;YO=0;
+ building(-42,-38,-16,-18,[[-38,-35,'w'],[-30,-27,'w'],[-24,-21,'w']],[[-34,-32,'d'],[-26,-23,'w']],[[-32,-28,'w']],[[-30,-28,'d']],M.conc2,[['z',-38,-18,-29,[[-34,-32,'d'],[-26,-24,'d']]]]);
+ building(18,14,44,36,[[22,25,'w'],[34,37,'w']],[[26,28,'d'],[38,41,'w']],[[22,26,'d'],[28,31,'w']],[[24,27,'w']],M.conc2,[['x',18,44,25,[[28,30,'d'],[36,38,'d']]]]);
+ building(-42,18,-24,34,[[-38,-35,'w']],[[-34,-31,'d']],[[24,27,'w']],[[26,29,'d']],M.conc2);
+ building(-46,-13,-30,7,[[-42,-39,'w'],[-36,-33,'w']],[[-41,-38,'d'],[-34,-31,'w']],[[-6,-3,'w']],[[-5,-2,'d']],M.conc2);
+ building(25,-45,45,-32,[[29,32,'w'],[37,40,'w']],[[30,33,'d'],[38,41,'w']], [[-42,-39,'w']],[[-41,-38,'d']],M.conc);
+ building(-12,36,13,47,[[-8,-5,'w'],[2,5,'w']],[[-7,-4,'d'],[3,6,'w']],[[39,42,'w']],[[40,43,'d']],M.conc2);
+ facadeDetail(-29,-28,26,20,5,0xff4655);facadeDetail(31,25,26,22,5,0x39e6ff);facadeDetail(-33,26,18,16,5,0xffb02e);facadeDetail(-38,-3,16,20,5,0x39e6ff);facadeDetail(35,-38,20,13,5,0xffb02e);facadeDetail(.5,41.5,25,11,5,0xb26bff);
+ addBreakableDoor(-33,-17.72,2.45,2.48,'storefront shutter');addBreakableDoor(27,36.28,2.25,2.48,'reinforced entrance');addBreakableDoor(-32.5,34.28,2.35,2.48,'service door');addBreakableDoor(-39.5,7.28,2.35,2.48,'warehouse shutter');addBreakableDoor(-5.5,47.28,2.35,2.48,'service shutter');
+ container(-12,-22,0,M.red);container(-12,-28,1,M.blue);container(14,-24,0,M.orange);container(22,-8,1,M.blue);container(-20,10,0,M.orange);container(12,22,1,M.red);container(34,-30,0,M.red);container(-34,-6,1,M.blue);
+ for(const[x,z]of[[-8,-8],[8,8],[-8,8],[8,-8],[-15,-6],[16,6],[0,-18],[0,20],[28,2],[-28,2],[-6,34],[6,-34]]){crate(x,z,1.4);if(Math.random()<.6)crate(x+1.5,z+.2,1.1);if(Math.random()<.4)crate(x+.2,z,1,1.4,M.metal)}
+ for(const[x,z,w,d]of[[-18,0,.5,8],[18,-14,6,.5],[-2,26,6,.5],[3,-28,.5,7],[30,-10,.5,6],[-30,-8,5,.5],[40,-2,.5,8]])bx(x,z,w,d,0,1.25,M.conc);
+ for(const[x,z]of[[-4,-4],[4,4],[-26,-8],[30,10],[-10,30],[10,-40],[-38,26],[40,26]])bx(x,z,1.2,1.2,0,H,M.metal);
+ for(const[x,z]of[[-5,12],[6,-14],[20,-18],[-24,-12],[26,12],[-30,22]])barrel(x,z);
+}
+function buildHarborTank(x,z,r,h,color){
+ const shell=new T.MeshStandardMaterial({color,roughness:.42,metalness:.66}),band=new T.MeshStandardMaterial({color:0x75838c,roughness:.3,metalness:.88});
+ const body=new T.Mesh(new T.CylinderGeometry(r,r,h,32,1,false),shell);body.position.set(x,h/2,z);body.castShadow=body.receiveShadow=true;scene.add(body);
+ C.push({x1:x-r*.96,x2:x+r*.96,z1:z-r*.96,z2:z+r*.96,y1:0,y2:h,o:body});
+ const cap=new T.Mesh(new T.CylinderGeometry(r*.98,r*.98,.16,32),band);cap.position.set(x,h+.05,z);cap.castShadow=true;scene.add(cap);
+ for(const yy of [.28,h*.48,h-.34]){const hoop=new T.Mesh(new T.TorusGeometry(r+.015,.055,8,36),band);hoop.rotation.x=Math.PI/2;hoop.position.set(x,yy,z);scene.add(hoop)}
+ const hatch=new T.Mesh(new T.CylinderGeometry(.42,.42,.16,16),band);hatch.position.set(x,h+.18,z);scene.add(hatch);
+ const ladderX=x+r+.08;for(let yy=.4;yy<h-.25;yy+=.5){const rung=new T.Mesh(new T.BoxGeometry(.65,.055,.06),band);rung.position.set(ladderX,yy,z);scene.add(rung)}
+ for(const zz of [-.25,.25]){const rail=new T.Mesh(new T.BoxGeometry(.055,h-.35,.055),band);rail.position.set(ladderX,h/2,z+zz);scene.add(rail)}
+ const pipe=new T.Mesh(new T.CylinderGeometry(.12,.12,Math.max(1,h*.72),12),band);pipe.position.set(x-r-.4,h*.36,z);pipe.castShadow=true;scene.add(pipe);
+ C.push({x1:x-r-.52,x2:x-r-.28,z1:z-.18,z2:z+.18,y1:0,y2:h*.72,o:pipe});
+}
+function buildHarborCrane(){
+ const steel=new T.MeshStandardMaterial({color:0x394b57,roughness:.36,metalness:.86}),hazard=new T.MeshStandardMaterial({color:0xe19b35,roughness:.42,metalness:.65});
+ for(const x of [-23,-14]){bx(x,-4,.42,.52,0,10.8,steel,true,true);bx(x,-4,.8,.9,0,.35,hazard,true,false)}
+ bx(-18.5,-4,9.4,.52,10.55,11.05,hazard,true,true);bx(-18.5,-4,.18,.18,4.2,10.6,steel,true,true);bx(-18.5,-4,2.1,2.2,2.9,4.1,steel,true,true);
+ const pulley=new T.Mesh(new T.TorusGeometry(.34,.1,10,18),hazard);pulley.position.set(-18.5,4.1,-4);scene.add(pulley);
+}
+function buildHarborLayout(){
+ H=5;YO=0;const industrial=new T.MeshStandardMaterial({color:0x77838a,map:M.conc.map,bumpMap:M.conc.bumpMap,bumpScale:.22,roughness:.9,metalness:.16});
+ building(-46,-41,-14,-15,[[-42,-39,'w'],[-35,-32,'w'],[-25,-22,'w']],[[-41,-38,'d'],[-31,-28,'w']],[[-38,-35,'w']],[[-34,-31,'d']],industrial);
+ building(14,12,46,41,[[18,21,'w'],[28,31,'w'],[38,41,'w']],[[20,23,'d'],[34,37,'w']],[[19,22,'w'],[31,34,'w']],[[25,28,'d']],M.conc2);
+ building(-45,18,-22,43,[[-41,-38,'w'],[-32,-29,'w']],[[-38,-35,'d'],[-28,-25,'w']],[[22,25,'w'],[35,38,'w']],[[27,30,'d']],M.conc);
+ building(-47,-12,-29,9,[[-43,-40,'w'],[-35,-32,'w']],[[-41,-38,'d'],[-32,-29,'w']], [[-8,-5,'w']],[[-7,-4,'d']],M.conc2);
+ building(25,-45,47,-29,[[29,32,'w'],[38,41,'w']],[[30,33,'d'],[39,42,'w']], [[-42,-39,'w']],[[-40,-37,'d']],industrial);
+ building(-15,35,15,49,[[-11,-8,'w'],[-2,1,'w'],[7,10,'w']],[[-10,-7,'d'],[4,7,'w']],[[38,41,'w']],[[40,43,'d']],M.conc2);
+ facadeDetail(-30,-28,32,26,5,0xffb02e);facadeDetail(30,26.5,32,29,5,0x39e6ff);facadeDetail(-33.5,30.5,23,25,5,0xff4655);facadeDetail(-38,-1.5,18,21,5,0xffb02e);facadeDetail(36,-37,22,16,5,0x39e6ff);facadeDetail(0,42,30,14,5,0xb26bff);
+ addBreakableDoor(-30,-14.72,2.55,2.48,'warehouse shutter');addBreakableDoor(30,41.28,2.4,2.48,'loading bay shutter');addBreakableDoor(-34,43.28,2.35,2.48,'service door');addBreakableDoor(-38,9.28,2.4,2.48,'factory shutter');addBreakableDoor(36,-28.72,2.45,2.48,'cargo bay shutter');addBreakableDoor(0,49.28,2.45,2.48,'terminal shutter');
+ container(-17,-23,0,M.orange);container(-17,-30,1,M.blue);container(14,-22,0,M.red);container(22,-5,1,M.blue);container(-20,13,0,M.orange);container(12,24,1,M.red);container(36,-24,0,M.blue);container(-39,-5,1,M.orange);
+ for(const[x,z]of[[-10,-10],[9,9],[-8,19],[9,-20],[-27,-4],[26,4],[-4,34],[5,-34]]){crate(x,z,1.5);crate(x+1.4,z+.2,1.1,0,M.wood)}
+ for(const[x,z,w,d]of[[-20,-3,6,.42],[21,8,5,.42],[-4,26,.42,6],[6,-27,.42,7],[34,-9,.42,6],[-35,11,6,.42]])bx(x,z,w,d,0,1.5,M.metal,true,true);
+ for(const[x,z]of[[-7,13],[9,-14],[20,-17],[-24,-10],[27,15],[-31,22]])barrel(x,z);
+ buildHarborTank(-20,-8,2.5,7.8,0x65727b);buildHarborTank(21,8,3.0,8.6,0x737d82);buildHarborTank(-22,18,1.9,6.2,0x667c86);buildHarborCrane();
+ const water=new T.MeshPhysicalMaterial({color:0x234a60,roughness:.12,metalness:.32,clearcoat:1,clearcoatRoughness:.025,transparent:true,opacity:.82,depthWrite:false});
+ const basin=new T.Mesh(new T.PlaneGeometry(13,7),water);basin.rotation.x=-Math.PI/2;basin.position.set(31,.045,-7);scene.add(basin);
+ for(const x of [24.4,37.6])bx(x,-7,.25,7.6,0,.6,M.metal,true,true);
+ for(const z of [-10.8,-3.2])bx(31,z,13.4,.25,0,.6,M.metal,true,true);
+}
 function buildWorld(){
-const g=new T.Mesh(new T.PlaneGeometry(220,220),M.ground);g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);
-for(const[x,z,w,d]of[[0,0,12,100],[0,0,100,10]]){const r=new T.Mesh(new T.PlaneGeometry(w,d),M.asph);r.rotation.x=-Math.PI/2;r.position.set(x,.02,z);r.receiveShadow=true;scene.add(r)}
-for(let i=-46;i<46;i+=6){for(const[x,z,w,d]of[[0,i,.3,3],[i,0,3,.3]]){const l=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({color:0xe8e0a0}));l.rotation.x=-Math.PI/2;l.position.set(x,.03,z);scene.add(l)}}
-for(const[x,z,w,d]of[[0,-50,100,1],[0,50,100,1],[-50,0,1,100],[50,0,1,100]])bx(x,z,w,d,0,7,M.conc);
-building(-42,-38,-16,-18,[[-38,-35,'w'],[-30,-27,'w'],[-24,-21,'w']],[[-34,-32,'d'],[-26,-23,'w']],[[-32,-28,'w']],[[-30,-28,'d']],M.conc2,[['z',-38,-18,-29,[[-34,-32,'d'],[-26,-24,'d']]]]);
-building(18,14,44,36,[[22,25,'w'],[34,37,'w']],[[26,28,'d'],[38,41,'w']],[[22,26,'d'],[28,31,'w']],[[24,27,'w']],M.conc2,[['x',18,44,25,[[28,30,'d'],[36,38,'d']]]]);
-building(-42,18,-24,34,[[-38,-35,'w']],[[-34,-31,'d']],[[24,27,'w']],[[26,29,'d']],M.conc2);
-// New commercial and industrial blocks: deeper facades, roof equipment and service entrances.
-building(-46,-13,-30,7,[[-42,-39,'w'],[-36,-33,'w']],[[-41,-38,'d'],[-34,-31,'w']],[[-6,-3,'w']],[[-5,-2,'d']],M.conc2);
-building(25,-45,45,-32,[[29,32,'w'],[37,40,'w']],[[30,33,'d'],[38,41,'w']], [[-42,-39,'w']],[[-41,-38,'d']],M.conc);
-building(-12,36,13,47,[[-8,-5,'w'],[2,5,'w']],[[-7,-4,'d'],[3,6,'w']],[[39,42,'w']],[[40,43,'d']],M.conc2);
-facadeDetail(-29,-28,26,20,5,0xff4655);facadeDetail(31,25,26,22,5,0x39e6ff);facadeDetail(-33,26,18,16,5,0xffb02e);facadeDetail(-38,-3,16,20,5,0x39e6ff);facadeDetail(35,-38,20,13,5,0xffb02e);facadeDetail(.5,41.5,25,11,5,0xb26bff);
-// Destructible building entrances: shoot the metal shutters / reinforced doors to breach them.
-addBreakableDoor(-33,-17.72,2.45,2.48,'storefront shutter');
-addBreakableDoor(27,36.28,2.25,2.48,'reinforced entrance');
-addBreakableDoor(-32.5,34.28,2.35,2.48,'service door');
-addBreakableDoor(-39.5,7.28,2.35,2.48,'warehouse shutter');
-addBreakableDoor(-5.5,47.28,2.35,2.48,'service shutter');
-container(-12,-22,0,M.red);container(-12,-28,1,M.blue);container(14,-24,0,M.orange);container(22,-8,1,M.blue);container(-20,10,0,M.orange);container(12,22,1,M.red);container(34,-30,0,M.red);container(-34,-6,1,M.blue);
-for(const[x,z]of[[-8,-8],[8,8],[-8,8],[8,-8],[-15,-6],[16,6],[0,-18],[0,20],[28,2],[-28,2],[-6,34],[6,-34]]){crate(x,z,1.4);if(Math.random()<.6)crate(x+1.5,z+.2,1.1);if(Math.random()<.4)crate(x+.2,z,1,1.4,M.metal)}
-for(const[x,z,w,d]of[[-18,0,.5,8],[18,-14,6,.5],[-2,26,6,.5],[3,-28,.5,7],[30,-10,.5,6],[-30,-8,5,.5],[40,-2,.5,8]])bx(x,z,w,d,0,1.25,M.conc);
-for(const[x,z]of[[-4,-4],[4,4],[-26,-8],[30,10],[-10,30],[10,-40],[-38,26],[40,26]])bx(x,z,1.2,1.2,0,H,M.metal);
-for(const[x,z]of[[-5,12],[6,-14],[20,-18],[-24,-12],[26,12],[-30,22]])barrel(x,z);
-decals();for(let i=0;i<46;i++){const a=i/46*Math.PI*2,r=rnd(80,100),h=rnd(14,55);const b=new T.Mesh(new T.BoxGeometry(rnd(6,14),h,rnd(6,14)),SKM);b.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r);scene.add(b)}
-tower();streetProps();addCityGreenery();premiumVisualUpgrade();buildNightLighting();initWeather();for(const c of C)if(c.y1==0&&c.y2>=1.2&&c.y2<=3&&c.x2-c.x1<12){const cx=(c.x1+c.x2)/2,cz=(c.z1+c.z2)/2;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])CP.push([cx+dx*((c.x2-c.x1)/2+.9),cz+dz*((c.z2-c.z1)/2+.9)])}
-W.push([-9,-9],[9,9],[-9,9],[9,-9],[0,-20],[0,20],[20,0],[-20,0])}
+ const ground=new T.Mesh(new T.PlaneGeometry(220,220),M.ground);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ for(const[x,z,w,d]of[[0,0,12,100],[0,0,100,10]]){const road=new T.Mesh(new T.PlaneGeometry(w,d),M.asph);road.rotation.x=-Math.PI/2;road.position.set(x,.02,z);road.receiveShadow=true;scene.add(road)}
+ for(let i=-46;i<46;i+=6){for(const[x,z,w,d]of[[0,i,.3,3],[i,0,3,.3]]){const stripe=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({color:0xe8e0a0}));stripe.rotation.x=-Math.PI/2;stripe.position.set(x,.03,z);scene.add(stripe)}}
+ for(const[x,z,w,d]of[[0,-50,100,1],[0,50,100,1],[-50,0,1,100],[50,0,1,100]])bx(x,z,w,d,0,7,M.conc);
+ if(activeMap==='harbor')buildHarborLayout();else buildMetroLayout();
+ decals();for(let i=0;i<46;i++){const a=i/46*Math.PI*2,r=rnd(80,100),h=rnd(14,55);const b=new T.Mesh(new T.BoxGeometry(rnd(6,14),h,rnd(6,14)),SKM);b.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r);scene.add(b)}
+ if(activeMap==='harbor')streetProps();else{tower();streetProps();addCityGreenery()}
+ premiumVisualUpgrade();buildNightLighting();initWeather();
+ for(const c of C)if(c.y1==0&&c.y2>=1.2&&c.y2<=3&&c.x2-c.x1<12){const cx=(c.x1+c.x2)/2,cz=(c.z1+c.z2)/2;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])CP.push([cx+dx*((c.x2-c.x1)/2+.9),cz+dz*((c.z2-c.z1)/2+.9)])}
+ W.push([-9,-9],[9,9],[-9,9],[9,-9],[0,-20],[0,20],[20,0],[-20,0]);
+ const label=$('mapRotationLabel');if(label)label.textContent=activeMap==='harbor'?'TODAY\'S MAP · INDUSTRIAL HARBOR':'TODAY\'S MAP · NEON CITY';
+}
 function blocked(x,z,y,r,h){
  const rr=Math.max(.01,r*r);
  for(const c of C){if(y+h<=c.y1+.015||y>=c.y2-.04)continue;
@@ -1160,7 +1218,7 @@ function refreshLocalAvatar(){if(!localAvatar)return;const map=localAvatar.label
 const scrs=['deviceSetup','idSetup','title','newsScreen','modes','partySetup','partyLobby','ctrl','set','pause','over','res','codeGate'];
 function updateDeviceUI(){document.body.classList.toggle('device-mobile',deviceType==='mobile');const visible=deviceType==='mobile'&&state==='play';$('touchControls').classList.toggle('visible',visible);$('deviceSelect').value=deviceType||'pc';if(mode===3){$('touchButtons').style.display='none'}else{$('touchButtons').style.display='grid'}}
 function chooseDevice(type){if(type!=='pc'&&type!=='mobile')return;const first=!deviceType;deviceType=type;try{localStorage.setItem('nd_device',type)}catch(e){}if(first){S.q=type==='mobile'?2:3;save()}if(type==='mobile'&&S.q>2)S.q=2;applyQ();syncUI();updateDeviceUI();applyLanguage();if(playerId){show('title');initNetwork()}else show('idSetup')}
-function show(id){scrs.forEach(s=>$(s).classList.toggle('on',s==id));$('hud').style.display=id?'none':'block';$('viewToggleWrap').style.display=state==='play'&&!id?'flex':'none';if(!id)$('hud').style.display='block';if(id==='modes')updateFriendModeButton();updateDeviceUI()}
+function show(id){scrs.forEach(s=>$(s).classList.toggle('on',s==id));$('hud').style.display=id?'none':'block';$('viewToggleWrap').style.display=state==='play'&&!id?'flex':'none';if(!id)$('hud').style.display='block';if(id==='modes')updateFriendModeButton();const ml=$('mapRotationLabel');if(ml)ml.textContent=activeMap==='harbor'?'本日のマップ：工業港湾地区':'本日のマップ：ネオンシティ';updateDeviceUI()}
 function lock(){if(deviceType==='mobile'){fb=true;locked=true;return}if(fb){locked=true;return}if(!R.domElement.requestPointerLock){fb=true;locked=true;msg('矢印キーで視点移動');return}try{const pr=R.domElement.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){fb=true;locked=true}}
 function start(m,fromParty=false){if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;if(m===3){let seed=0;for(const ch of String(playerId||'PLAYER'))seed=(seed*31+ch.charCodeAt(0))|0;const a=((seed>>>0)/4294967296)*Math.PI*2,r=4.5+((seed>>>8)%35)/10;P.set(Math.cos(a)*r,0,-4+Math.sin(a)*r)}else P.set(0,0,-4);yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';resetBuildingParts();gbuild();resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(e=>{scene.remove(e.g);e.mats.forEach(x=>x.dispose())});enemies.length=0;rocketProjectiles.forEach(o=>scene.remove(o.g));rocketProjectiles.length=0;
 barrels.forEach(b=>{if(b.dead){b.dead=0;b.o.visible=true;b.c.y1=0;b.c.y2=1.1}b.hp=30});syncJapanTimeTheme(true);PO.forEach(o=>{o.l=0;o.m.visible=false});SMP.forEach(o=>{o.l=0;o.s.visible=false});
@@ -1428,6 +1486,14 @@ function grantWeapon(w){if(!WD[w])return false;ownedWeapons.add(w);if(!wst[w])ws
 function runGameCommand(raw){
   const src=String(raw||'').trim();if(!src){consoleLog('E000: コマンドが空です。','err');return false}
   const c=src.replace(/[\s　]/g,'').toLowerCase();let m;
+  if(c==='雨を降らせる'||c==='雨を降らせて'||c==='あめをふらせる'||c==='rain'||c==='startrain'){
+    if(!consoleUnlocked){consoleLog('雨の操作はコンソール所有者だけが実行できます。','err');return false}
+    setRainState(true,90);const delivered=sendRoomPacket({type:'weather',rain:true,duration:90,playerId,crown:true,ts:Date.now()});consoleLog(delivered?'雨を90秒間降らせます。接続先へ配信しました。':'雨を90秒間降らせます。','ok');return true;
+  }
+  if(c==='雨を止める'||c==='雨をやめる'||c==='stoprain'){
+    if(!consoleUnlocked){consoleLog('雨の操作はコンソール所有者だけが実行できます。','err');return false}
+    setRainState(false);const delivered=sendRoomPacket({type:'weather',rain:false,playerId,crown:true,ts:Date.now()});consoleLog(delivered?'雨を停止し、接続先へ配信しました。':'雨を停止しました。','ok');return true;
+  }
   if(c==='フレンドマッチ解除'||c==='フレンドマッチを解除して'||c==='unlockfriendmatch'||c==='unlockfriend'){
     if(!consoleUnlocked){consoleLog('このコマンドはコンソール所有者だけが実行できます。','err');return false}
     applyFriendUnlocked(true);const delivered=sendRoomPacket({type:'unlockFriend',playerId,crown:!!consoleUnlocked,ts:Date.now()});consoleLog(delivered?`フレンドマッチを解除し、${delivered}接続先へ配信しました。`:'フレンドマッチを解除しました。この端末では解放済みです。P2P接続後に全員へ同期されます。',delivered?'ok':'info');return true;
@@ -1461,8 +1527,9 @@ function runGameCommand(raw){
   if(/^敵を全滅させる$/.test(c)){let n=0;enemies.forEach(e=>{if(!e.dead){killE(e,false);n++}});consoleLog('敵を'+n+'体倒しました。','ok');return true}
   if((m=c.match(/^敵を(\d+)体(?:召喚|出す)$/))){const n=Number(m[1]);if(n<1||n>40){consoleLog('E003: 敵の数は1〜40体で指定してください。','err');return false}for(let i=0;i<n;i++)spawnEnemy();consoleLog('敵を'+n+'体召喚しました。','ok');return true}
   if((m=c.match(/^スコアを(\d+)にする$/))){const n=Number(m[1]);if(n>999999999){consoleLog('E003: スコアが大きすぎます。','err');return false}score=n;consoleLog('スコアを'+n+'にしました。','ok');return true}
-  if(/^昼にする$/.test(c)){applyTheme(0);consoleLog('時間帯を昼にしました。','ok');return true}
-  if(/^夜にする$/.test(c)){applyTheme(1);consoleLog('時間帯を夕暮れにしました。','ok');return true}
+  if(/^朝にする$/.test(c)){applyTheme(0);consoleLog('時間帯を朝にしました。','ok');return true}
+  if(/^昼にする$/.test(c)){applyTheme(1);consoleLog('時間帯を昼にしました。','ok');return true}
+  if(/^夜にする$/.test(c)){applyTheme(2);consoleLog('時間帯を夜にしました。','ok');return true}
   if(/^最高画質にする$/.test(c)){S.q=3;save();syncUI();applyQ();consoleLog('グラフィック品質を最高にしました。','ok');return true}
   if(/^高画質にする$/.test(c)){S.q=2;save();syncUI();applyQ();consoleLog('グラフィック品質を高にしました。','ok');return true}
   if(/^移動速度を2倍にする$/.test(c)){moveMultiplier=2;consoleLog('移動速度を2倍にしました。','ok');return true}
@@ -1474,7 +1541,7 @@ function runGameCommand(raw){
   consoleLog('E001: 未対応のゲームコードです。コマンド一覧を確認してください。','err');return false;
 }
 function showCommandHelp(){
-  consoleLog('例: フレンドマッチ解除 ／ フレンドマッチをロックして ／ 飛行モードをオンにする ／ 飛行モードをオフにする ／ 自分にロケランを与える ／ 全ての武器を与える ／ 体力を最大にする ／ シールドを最大にする ／ 弾薬を補充する ／ 敵を全滅させる ／ 昼にする ／ 最高画質にする','info');
+  consoleLog('例: 雨を降らせる ／ 雨を止める ／ 朝にする ／ 昼にする ／ 夜にする ／ フレンドマッチ解除 ／ フレンドマッチをロックして ／ 飛行モードをオンにする ／ 飛行モードをオフにする ／ 自分にロケランを与える ／ 全ての武器を与える ／ 体力を最大にする ／ シールドを最大にする ／ 弾薬を補充する ／ 敵を全滅させる ／ 昼にする ／ 最高画質にする','info');
 }
 
 /* ---------- automatic PeerJS room + WebRTC player mesh ---------- */
@@ -1644,8 +1711,9 @@ function handleHostPacket(packet,conn){
   if(packet.type==='unlockFriend'||packet.type==='lockFriend'){
     applyFriendUnlocked(packet.type==='unlockFriend');broadcastFromHost({type:packet.type,playerId:packet.playerId,crown:!!packet.crown,ts:Date.now()},conn.peer);return;
   }
+  if(packet.type==='weather'&&packet.crown){setRainState(!!packet.rain,Number(packet.duration)||0);broadcastFromHost({type:'weather',rain:!!packet.rain,duration:Number(packet.duration)||0,playerId:packet.playerId,crown:true,ts:Date.now()},conn.peer);return;}
   if(packet.type==='snapshotRequest'){
-    try{conn.send({type:'snapshot',friendUnlocked,players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}return;
+    try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}return;
   }
 }
 function handleGuestPacket(packet){
@@ -1653,20 +1721,21 @@ function handleGuestPacket(packet){
   if(packet._id){if(seenRoomPackets.has(packet._id))return;seenRoomPackets.add(packet._id);if(seenRoomPackets.size>1200)seenRoomPackets.delete(seenRoomPackets.values().next().value)}
   if(packet.type==='peerRoster'){(packet.peers||[]).forEach(p=>{if(p&&p.peerId)connectMeshPeer(String(p.peerId))});return}
   if(packet.type==='snapshot'){
-    applyFriendUnlocked(!!packet.friendUnlocked);
+    applyFriendUnlocked(!!packet.friendUnlocked);if(packet.weather)setRainState(!!packet.weather.rain,Number(packet.weather.remaining)||0);
     (packet.players||[]).forEach(upsertRemotePlayer);return;
   }
   if(packet.type==='rename'&&packet.previousId){const old=String(packet.previousId).slice(0,16),p=remotePlayers.get(old);if(p){scene.remove(p.g);p.label.material.map.dispose();remotePlayers.delete(old)}playerStates.delete(old)}
   if(packet.type==='state'||packet.type==='hello'||packet.type==='rename'){upsertRemotePlayer(packet);return}
   if(packet.type==='chat'){renderRoomChat(packet);return}
   if(packet.type==='unlockFriend'||packet.type==='lockFriend'){applyFriendUnlocked(packet.type==='unlockFriend');return}
+  if(packet.type==='weather'){setRainState(!!packet.rain,Number(packet.duration)||0);return}
 }
 function attachHostConnection(conn){
   hostConnections.set(conn.peer,conn);
-  conn.on('open',()=>{try{conn.send({type:'snapshot',friendUnlocked,players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}updatePeerStatus()});
+  conn.on('open',()=>{try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}updatePeerStatus()});
   conn.on('data',data=>handleHostPacket(data,conn));
   conn.on('close',()=>removeRemoteByPeer(conn.peer));conn.on('error',()=>removeRemoteByPeer(conn.peer));
-  if(conn.open){try{conn.send({type:'snapshot',friendUnlocked,players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}}
+  if(conn.open){try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}}
   updatePeerStatus();
 }
 function becomeHost(peer){
