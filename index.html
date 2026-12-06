@@ -851,10 +851,31 @@ function ultraArchitecturePass(){
  const glass=new T.MeshPhysicalMaterial({color:0x8ed8f0,roughness:.07,metalness:.56,transparent:true,opacity:.32,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:1.35,side:T.DoubleSide});
  const led=new T.MeshStandardMaterial({color:0x3bdfff,emissive:0x13aaca,emissiveIntensity:.95,roughness:.21,metalness:.45});
  const warmLed=new T.MeshStandardMaterial({color:0xffc77a,emissive:0xe28b36,emissiveIntensity:.82,roughness:.24,metalness:.32});
- const geoCache=new Map();
- const boxGeo=(w,h,d)=>{const k=[w,h,d].map(v=>Number(v).toFixed(3)).join(':');if(!geoCache.has(k))geoCache.set(k,new T.BoxGeometry(w,h,d));return geoCache.get(k)};
- const box=(x,y,z,w,h,d,mat,cast=false)=>{const o=new T.Mesh(boxGeo(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o};
- const cylinder=(x,y,z,r1,r2,len,mat,axis='y')=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,len,12),mat);o.position.set(x,y,z);if(axis==='z')o.rotation.x=Math.PI/2;else if(axis==='x')o.rotation.z=Math.PI/2;o.castShadow=true;o.receiveShadow=true;scene.add(o);return o};
+ // Batch architectural details into instances to reduce thousands of draw calls.
+ const boxBatches=new Map(),cylinderBatches=new Map(),unitBox=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
+ const box=(x,y,z,w,h,d,mat,cast=false)=>{
+  const key=mat.uuid+'|'+(cast?1:0);let batch=boxBatches.get(key);
+  if(!batch){batch={mat,cast,items:[]};boxBatches.set(key,batch)}
+  batch.items.push({x,y,z,w,h,d});
+ };
+ const cylinder=(x,y,z,r1,r2,len,mat,axis='y')=>{
+  const key=[mat.uuid,r1.toFixed(3),r2.toFixed(3),len.toFixed(3),axis].join('|');let batch=cylinderBatches.get(key);
+  if(!batch){batch={mat,r1,r2,len,axis,items:[]};cylinderBatches.set(key,batch)}
+  batch.items.push({x,y,z});
+ };
+ const flushBatches=()=>{
+  for(const batch of boxBatches.values()){
+   const mesh=new T.InstancedMesh(unitBox,batch.mat,batch.items.length);mesh.castShadow=batch.cast;mesh.receiveShadow=true;mesh.frustumCulled=false;
+   batch.items.forEach((item,i)=>{dummy.position.set(item.x,item.y,item.z);dummy.rotation.set(0,0,0);dummy.scale.set(item.w,item.h,item.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
+   mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+  }
+  for(const batch of cylinderBatches.values()){
+   const geo=new T.CylinderGeometry(batch.r1,batch.r2,batch.len,12);
+   const mesh=new T.InstancedMesh(geo,batch.mat,batch.items.length);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
+   batch.items.forEach((item,i)=>{dummy.position.set(item.x,item.y,item.z);dummy.scale.set(1,1,1);dummy.rotation.set(batch.axis==='z'?Math.PI/2:0,0,batch.axis==='x'?Math.PI/2:0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
+   mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+  }
+ };
  const lightLimit=deviceType==='mobile'?3:6;
  specs.forEach(([cx,cz,w,d,color],bi)=>{
   const x1=cx-w/2,x2=cx+w/2,z1=cz-d/2,z2=cz+d/2;
@@ -942,6 +963,7 @@ function ultraArchitecturePass(){
   if(bi<lightLimit){const spot=new T.SpotLight(color,.65,19,Math.PI/5,.6,1.5);spot.position.set(cx,4.85,z2+2.3);spot.target.position.set(cx,1.4,z2);scene.add(spot,spot.target)}
   box(x2+.31,2.7,cz,.13,4.7,d*.78,metal);box(x2+.39,2.7,cz,.045,4.35,d*.74,bi%2?warmLed:led);
  });
+ flushBatches();
 }
 
 function buildMetroLayout(){
