@@ -209,16 +209,6 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 #gamepadStatus{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:27;display:none;padding:6px 12px;background:#08131bdc;border:1px solid #39e6ff66;color:#7dfff0;font:11px Consolas,monospace;pointer-events:none}
 #gamepadStatus.on{display:block}
 .scr button:focus-visible{outline:2px solid #7dfff0;outline-offset:4px;box-shadow:0 0 18px #39e6ff66}
-</style><style>
-#deviceSetup{z-index:10000;pointer-events:auto;min-height:100vh;min-height:100svh;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;justify-content:center}
-#deviceSetup .device-choices{width:min(760px,100%);gap:clamp(12px,2.5vw,22px);margin:12px auto}
-#deviceSetup .device-choices button{flex:1 1 260px;width:auto;min-width:min(260px,100%);max-width:340px;min-height:clamp(132px,22vh,194px);padding:18px;touch-action:manipulation;pointer-events:auto;position:relative;z-index:1}
-#deviceSetup .device-brand,#deviceSetup h2,#deviceSetup p{max-width:min(720px,100%);margin-left:auto;margin-right:auto}
-#deviceSetup .device-brand{font-size:clamp(11px,2.4vw,14px);letter-spacing:clamp(3px,1vw,6px)}
-#deviceSetup h2{font-size:clamp(23px,5vw,34px);letter-spacing:clamp(1px,.8vw,6px)}
-#deviceSetup p{font-size:clamp(12px,2.2vw,15px)}
-#deviceSetup button:focus-visible{outline:3px solid #d8ffff;outline-offset:4px}
-@media(max-width:560px){#deviceSetup{justify-content:flex-start;padding-top:max(28px,env(safe-area-inset-top));gap:10px}#deviceSetup .device-choices{flex-direction:column;align-items:stretch;width:min(420px,100%);gap:12px}#deviceSetup .device-choices button{flex:none;width:100%;max-width:none;min-width:0;min-height:116px;flex-direction:row;justify-content:flex-start;padding:16px 20px;text-align:left}#deviceSetup .device-choices button .device-emoji{font-size:36px;width:52px}#deviceSetup .device-choices button b{font-size:19px}#deviceSetup .device-choices button small{margin-left:auto;max-width:44%;font-size:10px;line-height:1.4}#deviceSetup .device-note{margin-top:5px}}
 </style>
 </head><body>
 <div id="vig"></div><div id="hurt"></div>
@@ -238,7 +228,6 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
   </div>
 </div>
 
-<div class="scr on" id="deviceSetup"><div class="device-brand">NEON DISTRICT <span>DEVICE SETUP</span></div><h2>プレイする端末を選択</h2><p>操作方法とグラフィック設定を端末に合わせます</p><div class="device-choices"><button id="choosePC" type="button"><span class="device-emoji">▣</span><b>PC</b><small>キーボード・マウス操作</small></button><button id="chooseMobile" type="button"><span class="device-emoji">▯</span><b>スマートフォン</b><small>タッチ操作・モバイル画質</small></button></div><p class="device-note">この設定はあとから設定画面で変更できます</p></div>
 <div class="scr" id="idSetup"><h2>PLAYER NAME</h2><p>ゲーム内で表示するプレイヤー名を設定してください</p><input id="firstPlayerId" maxlength="32" autocomplete="off" placeholder="プレイヤー名"><p>日本語・英数字など／1〜16文字</p><p id="idSetupStatus" class="id-feedback"></p><button id="saveFirstPlayerId">IDを保存して開始</button></div>
 <div class="scr" id="title"><h1>NEON DISTRICT</h1><p>TACTICAL FPS — ONLINE CITY ARENA</p><p id="lobbyStatus">P2P AUTO · CONNECTING</p><p id="jstLabel" class="jst-label">日本時間を確認中...</p><p id="mapRotationLabel" class="jst-label">DAILY MAP ROTATION</p><button id="b1">ゲームスタート</button><button id="b2">設定</button><button id="b3">操作方法</button><button id="b4">コード</button><button id="newsButton" type="button">ニュース</button></div>
 
@@ -320,9 +309,13 @@ let S={sens:1,vol:.5,q:2,fx:true,dist:1,best:0,lang:'ja'};try{Object.assign(S,JS
 const save=()=>{try{localStorage.setItem('nd_set',JSON.stringify(S))}catch(e){}};
 let playerId='';try{playerId=String(localStorage.getItem('nd_player_id')||'')}catch(e){}
 let deviceType='';try{deviceType=String(localStorage.getItem('nd_device')||'')}catch(e){}
-if(deviceType!=='pc'&&deviceType!=='mobile')deviceType='';
+if(deviceType!=='pc'&&deviceType!=='mobile'){
+ const ua=navigator.userAgent||'';const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(ua));
+ deviceType=mobileUA?'mobile':'pc';try{localStorage.setItem('nd_device',deviceType)}catch(e){}
+}
 try{if(localStorage.getItem('nd_graphics_boost_v1')!=='1'){if(deviceType==='pc')S.q=3;else if(deviceType==='mobile')S.q=Math.min(2,S.q);localStorage.setItem('nd_graphics_boost_v1','1');save()}}catch(e){}
 try{if(localStorage.getItem('nd_graphics_boost_v2')!=='1'){if(deviceType==='pc')S.q=3;else if(deviceType==='mobile')S.q=2;localStorage.setItem('nd_graphics_boost_v2','1');save()}}catch(e){}
+try{if(localStorage.getItem('nd_graphics_boost_v3')!=='1'){S.q=deviceType==='mobile'?2:3;localStorage.setItem('nd_graphics_boost_v3','1');save()}}catch(e){}
 let friendUnlocked=false;try{friendUnlocked=localStorage.getItem('nd_friend_unlocked')==='1'}catch(e){}
 /* ---------- renderer ---------- */
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -331,8 +324,8 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(75,1,.05,520);scene.add(ca
 let composer=null,bloomPass=null;
 try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(R);composer.addPass(new T.RenderPass(scene,cam));bloomPass=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.72,.58,.74);composer.addPass(bloomPass)}}catch(e){composer=null;bloomPass=null}
 const hemi=new T.HemisphereLight(0xb9d9ff,0x332b25,.92),sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(hemi,sun,sun.target);
-const sc=sun.shadow.camera;sc.left=sc.bottom=-48;sc.right=sc.top=48;sc.near=1;sc.far=180;sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.radius=4;
-const QS=[{sh:0,pc:.25,far:110,fx:0,pr:.75,lamp:0},{sh:1024,pc:.65,far:180,fx:1,pr:1,lamp:.7},{sh:2048,pc:1.15,far:250,fx:2,pr:1.35,lamp:1.2},{sh:4096,pc:2.1,far:360,fx:3,pr:Math.min(devicePixelRatio||1,2.5),lamp:1.9}];
+const sc=sun.shadow.camera;sc.left=sc.bottom=-48;sc.right=sc.top=48;sc.near=1;sc.far=180;sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.radius=5.4;
+const QS=[{sh:0,pc:.25,far:110,fx:0,pr:.75,lamp:0},{sh:1024,pc:.65,far:180,fx:1,pr:1,lamp:.7},{sh:2048,pc:1.15,far:250,fx:2,pr:1.35,lamp:1.2},{sh:4096,pc:2.1,far:420,fx:3,pr:Math.min(devicePixelRatio||1,2.5),lamp:1.9}];
 const lamps=[];
 const nightLights=[],nightWindows=[],nightBulbs=[],waterSurfaces=[],waterRipples=[];
 let isRaining=false,rainSystem=null,weatherDelay=48,rainRemaining=0,wetness=0;
@@ -814,6 +807,111 @@ function updateWeather(dt){
  }attr.needsUpdate=true;
 }
 
+
+// ---------- ULTRA ARCHITECTURE PASS: facade articulation, details, rooftop services ----------
+function ultraArchitecturePass(){
+ const specs=activeMap==='harbor'
+ ?[[-30,-28,32,26,0xffb02e],[30,26.5,32,29,0x39e6ff],[-33.5,30.5,23,25,0xff4655],[-38,-1.5,18,21,0xffb02e],[36,-37,22,16,0x39e6ff],[0,42,30,14,0xb26bff]]
+ :[[-29,-28,26,20,0xff4655],[31,25,26,22,0x39e6ff],[-33,26,18,16,0xffb02e],[-38,-3,16,20,0x39e6ff],[35,-38,20,13,0xffb02e],[.5,41.5,25,11,0xb26bff]];
+ const metal=new T.MeshStandardMaterial({color:0x52616c,map:M.metal.map,bumpMap:M.metal.bumpMap,bumpScale:.045,roughness:.34,metalness:.92});
+ const dark=new T.MeshStandardMaterial({color:0x17232c,map:M.conc.map,bumpMap:M.conc.bumpMap,bumpScale:.08,roughness:.74,metalness:.24});
+ const concrete=new T.MeshStandardMaterial({color:0x858e95,map:M.conc2.map,bumpMap:M.conc2.bumpMap,bumpScale:.13,roughness:.82,metalness:.12});
+ const glass=new T.MeshPhysicalMaterial({color:0x8ed8f0,roughness:.07,metalness:.56,transparent:true,opacity:.32,clearcoat:1,clearcoatRoughness:.025,envMapIntensity:1.35,side:T.DoubleSide});
+ const led=new T.MeshStandardMaterial({color:0x3bdfff,emissive:0x13aaca,emissiveIntensity:.95,roughness:.21,metalness:.45});
+ const warmLed=new T.MeshStandardMaterial({color:0xffc77a,emissive:0xe28b36,emissiveIntensity:.82,roughness:.24,metalness:.32});
+ const geoCache=new Map();
+ const boxGeo=(w,h,d)=>{const k=[w,h,d].map(v=>Number(v).toFixed(3)).join(':');if(!geoCache.has(k))geoCache.set(k,new T.BoxGeometry(w,h,d));return geoCache.get(k)};
+ const box=(x,y,z,w,h,d,mat,cast=false)=>{const o=new T.Mesh(boxGeo(w,h,d),mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o};
+ const cylinder=(x,y,z,r1,r2,len,mat,axis='y')=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,len,12),mat);o.position.set(x,y,z);if(axis==='z')o.rotation.x=Math.PI/2;else if(axis==='x')o.rotation.z=Math.PI/2;o.castShadow=true;o.receiveShadow=true;scene.add(o);return o};
+ const lightLimit=deviceType==='mobile'?3:6;
+ specs.forEach(([cx,cz,w,d,color],bi)=>{
+  const x1=cx-w/2,x2=cx+w/2,z1=cz-d/2,z2=cz+d/2;
+  // Deeply layered plinth, floor ledges and roof cornice on all four sides.
+  for(const y of [.28,2.54,4.88]){
+   box(cx,y,z1-.34,w+.78,.17,.42,metal);box(cx,y,z2+.34,w+.78,.17,.42,metal);
+   box(x1-.34,y,cz,.42,.17,d+.78,metal);box(x2+.34,y,cz,.42,.17,d+.78,metal);
+  }
+  box(cx,.12,cz,w+.92,.24,d+.92,dark);box(cx,5.24,cz,w+.94,.24,d+.94,dark);box(cx,5.39,cz,w+.56,.08,d+.56,concrete);
+  // Vertical structural fins, joint lines, corner caps and colored light channels.
+  const count=Math.max(4,Math.min(8,Math.floor(w/3.7)));
+  for(let i=0;i<count;i++){
+   const x=x1+.55+i*(w-1.1)/(count-1);
+   for(const z of [z1-.36,z2+.36]){
+    box(x,2.58,z,.115,4.65,.19,metal);box(x+.095,2.58,z,.024,4.38,.035,led);box(x,4.94,z,.22,.12,.26,concrete);
+   }
+  }
+  for(const x of [x1-.32,x2+.32])for(const z of [z1-.33,z2+.33]){
+   box(x,2.58,z,.34,5.08,.34,metal,true);box(x,2.58,z,.06,4.7,.38,led);box(x,5.18,z,.52,.17,.52,concrete);
+  }
+  // Recessed architectural panels with louvers between the glazed bays.
+  for(const side of [-1,1]){
+   const z=cz+side*(d/2+.285);
+   for(let i=0;i<count-1;i++){
+    const x=x1+.82+(i+.5)*(w-1.64)/(count-1);
+    box(x,1.08,z,.92,1.1,.045,dark);box(x,1.08,z+side*.035,.78,.94,.018,concrete);
+    for(let k=0;k<5;k++)box(x-.29+k*.145,1.08,z+side*.055,.022,.82,.018,metal);
+    if((i+bi)%3===0)box(x,1.08,z+side*.07,.61,.055,.025,warmLed);
+   }
+  }
+  // Sunshades, balcony decks and finely divided guardrails.
+  [1.72,3.72].forEach((y,ri)=>{
+   const n=Math.max(3,Math.floor(w/5));
+   for(let i=0;i<n;i++){
+    const x=x1+1.6+i*(w-3.2)/Math.max(1,n-1);
+    for(const side of [-1,1]){
+     const z=cz+side*(d/2+.43);box(x,y+.68,z,.95,.085,.38,metal);box(x,y+.74,z+side*.2,.9,.024,.025,led);
+     if((i+ri+bi)%2===0){
+      box(x,y-.77,z+side*.24,1.14,.095,.66,dark);box(x,y-.31,z+side*.54,1.14,.045,.045,metal);
+      for(let k=0;k<5;k++)box(x-.48+k*.24,y-.52,z+side*.54,.032,.43,.032,metal);
+      for(const sx of [-.39,.39])box(x+sx,y-.7,z+side*.28,.07,.24,.07,metal);
+     }
+    }
+   }
+  });
+  // Exterior AC compressors, fin stacks, pipe drops and cable races.
+  for(let i=0;i<Math.max(2,Math.floor(w/7));i++){
+   const x=x1+2.2+i*(w-4.4)/Math.max(1,Math.max(2,Math.floor(w/7))-1);
+   for(const side of [-1,1]){
+    const z=cz+side*(d/2+.57);box(x,.91,z,.82,.49,.42,dark);box(x,.91,z+side*.22,.64,.32,.035,metal);
+    for(let k=0;k<6;k++)box(x-.25+k*.1,.91,z+side*.245,.025,.25,.018,led);
+    for(const sx of [-.27,.27])box(x+sx,.64,z,.09,.1,.12,metal);
+    cylinder(x+.51,.73,z,.035,.035,.75,metal,'y');
+   }
+  }
+  for(const side of [-1,1])for(const x of [x1+.24,x2-.24]){
+   cylinder(x,2.58,cz+side*(d/2+.53),.055,.055,4.75,metal,'y');
+   for(const y of [.55,2.55,4.65])box(x,y,cz+side*(d/2+.57),.16,.14,.15,concrete);
+  }
+  // Street-level entrance: stone jambs, glazed door, canopy, steps and downlights.
+  box(cx,.18,z2+.73,Math.min(w*.65,9),.36,1.35,concrete);box(cx,.38,z2+.84,Math.min(w*.53,7),.09,1.55,metal);
+  box(cx,1.26,z2+.36,Math.min(w*.30,4.7),1.72,.13,glass);
+  for(const sx of [-1,1]){
+   box(cx+sx*Math.min(w*.17,2.45),1.24,z2+.45,.13,1.95,.24,metal,true);
+   box(cx+sx*Math.min(w*.17,2.45),2.27,z2+.45,.16,.12,.3,led);box(cx+sx*3,.28,z2+.84,.16,.56,.16,metal);
+  }
+  box(cx,2.23,z2+.6,Math.min(w*.6,8),.16,1.22,dark);box(cx,2.32,z2+1.23,Math.min(w*.5,6.5),.055,.045,bi%2?warmLed:led);
+  // Rooftop catwalks, guardrails, antenna bases, ducts and exhaust stacks.
+  for(const z of [z1+1,z2-1]){
+   box(cx,5.64,z,w-.8,.08,.13,metal);box(cx,6.18,z,w-.8,.065,.065,metal);
+   for(let i=0;i<Math.floor(w/1.35);i++)box(x1+.65+i*1.35,5.91,z,.055,.56,.055,metal);
+  }
+  for(const x of [x1+1,x2-1]){
+   box(x,5.64,cz,.13,.08,d-1.8,metal);box(x,6.18,cz,.065,.065,d-1.8,metal);
+   for(let i=0;i<Math.floor(d/1.4);i++)box(x,5.91,z1+1+i*1.4,.055,.56,.055,metal);
+  }
+  for(let i=0;i<3;i++){
+   const x=cx+(i-1)*w*.22,z=cz+(i%2?1:-1)*d*.22;box(x,5.78,z,1.9,.72,1.3,dark,true);box(x,6.18,z,1.45,.075,1.04,metal);
+   for(let k=0;k<5;k++)box(x-.62+k*.31,5.8,z+.68,.035,.52,.05,concrete);
+   cylinder(x,6.29,z,.22,.26,.18,metal);
+  }
+  cylinder(cx+w*.34,6.75,cz-d*.3,.045,.075,1.1,metal);
+  const beacon=new T.Mesh(new T.SphereGeometry(.12,14,10),new T.MeshBasicMaterial({color}));beacon.position.set(cx+w*.34,7.34,cz-d*.3);scene.add(beacon);
+  // Limit spotlights on mobile while retaining the building wash lighting on desktop.
+  if(bi<lightLimit){const spot=new T.SpotLight(color,.65,19,Math.PI/5,.6,1.5);spot.position.set(cx,4.85,z2+2.3);spot.target.position.set(cx,1.4,z2);scene.add(spot,spot.target)}
+  box(x2+.31,2.7,cz,.13,4.7,d*.78,metal);box(x2+.39,2.7,cz,.045,4.35,d*.74,bi%2?warmLed:led);
+ });
+}
+
 function buildMetroLayout(){
  H=5;YO=0;
  building(-42,-38,-16,-18,[[-38,-35,'w'],[-30,-27,'w'],[-24,-21,'w']],[[-34,-32,'d'],[-26,-23,'w']],[[-32,-28,'w']],[[-30,-28,'d']],M.conc2,[['z',-38,-18,-29,[[-34,-32,'d'],[-26,-24,'d']]]]);
@@ -876,7 +974,7 @@ function buildWorld(){
  if(activeMap==='harbor')buildHarborLayout();else buildMetroLayout();
  decals();for(let i=0;i<46;i++){const a=i/46*Math.PI*2,r=rnd(80,100),h=rnd(14,55);const b=new T.Mesh(new T.BoxGeometry(rnd(6,14),h,rnd(6,14)),SKM);b.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r);scene.add(b)}
  if(activeMap==='harbor')streetProps();else{tower();streetProps();addCityGreenery()}
- premiumVisualUpgrade();buildNightLighting();initWeather();
+ premiumVisualUpgrade();ultraArchitecturePass();buildNightLighting();initWeather();
  for(const c of C)if(c.y1==0&&c.y2>=1.2&&c.y2<=3&&c.x2-c.x1<12){const cx=(c.x1+c.x2)/2,cz=(c.z1+c.z2)/2;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])CP.push([cx+dx*((c.x2-c.x1)/2+.9),cz+dz*((c.z2-c.z1)/2+.9)])}
  W.push([-9,-9],[9,9],[-9,9],[9,-9],[0,-20],[0,20],[20,0],[-20,0]);
  const label=$('mapRotationLabel');if(label)label.textContent=activeMap==='harbor'?'TODAY\'S MAP · INDUSTRIAL HARBOR':'TODAY\'S MAP · NEON CITY';
@@ -1215,9 +1313,8 @@ function toggleViewMode(){viewMode=viewMode==='first'?'third':'first';thirdCamRe
 function refreshLocalAvatar(){if(!localAvatar)return;const map=localAvatar.label.material.map;map.dispose();localAvatar.label.material.map=makeNameTexture(playerId||'PLAYER',!!consoleUnlocked);localAvatar.label.material.needsUpdate=true;localAvatar.g.visible=state==='play'&&viewMode==='third'}
 
 /* ---------- flow ---------- */
-const scrs=['deviceSetup','idSetup','title','newsScreen','modes','partySetup','partyLobby','ctrl','set','pause','over','res','codeGate'];
+const scrs=['idSetup','title','newsScreen','modes','partySetup','partyLobby','ctrl','set','pause','over','res','codeGate'];
 function updateDeviceUI(){document.body.classList.toggle('device-mobile',deviceType==='mobile');const visible=deviceType==='mobile'&&state==='play';$('touchControls').classList.toggle('visible',visible);$('deviceSelect').value=deviceType||'pc';if(mode===3){$('touchButtons').style.display='none'}else{$('touchButtons').style.display='grid'}}
-function chooseDevice(type){if(type!=='pc'&&type!=='mobile')return;const first=!deviceType;deviceType=type;try{localStorage.setItem('nd_device',type)}catch(e){}if(first){S.q=type==='mobile'?2:3;save()}if(type==='mobile'&&S.q>2)S.q=2;applyQ();syncUI();updateDeviceUI();applyLanguage();if(playerId){show('title');initNetwork()}else show('idSetup')}
 function show(id){scrs.forEach(s=>$(s).classList.toggle('on',s==id));$('hud').style.display=id?'none':'block';$('viewToggleWrap').style.display=state==='play'&&!id?'flex':'none';if(!id)$('hud').style.display='block';if(id==='modes')updateFriendModeButton();const ml=$('mapRotationLabel');if(ml)ml.textContent=activeMap==='harbor'?'本日のマップ：工業港湾地区':'本日のマップ：ネオンシティ';updateDeviceUI()}
 function lock(){if(deviceType==='mobile'){fb=true;locked=true;return}if(fb){locked=true;return}if(!R.domElement.requestPointerLock){fb=true;locked=true;msg('矢印キーで視点移動');return}try{const pr=R.domElement.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){fb=true;locked=true}}
 function start(m,fromParty=false){if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;if(m===3){let seed=0;for(const ch of String(playerId||'PLAYER'))seed=(seed*31+ch.charCodeAt(0))|0;const a=((seed>>>0)/4294967296)*Math.PI*2,r=4.5+((seed>>>8)%35)/10;P.set(Math.cos(a)*r,0,-4+Math.sin(a)*r)}else P.set(0,0,-4);yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';resetBuildingParts();gbuild();resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(e=>{scene.remove(e.g);e.mats.forEach(x=>x.dispose())});enemies.length=0;rocketProjectiles.forEach(o=>scene.remove(o.g));rocketProjectiles.length=0;
@@ -1235,13 +1332,12 @@ function pause(){if(state!='play')return;clearIn();state='pause';$('friendChat')
 function resume(){state='play';show(null);$('friendChat').classList.toggle('visible',mode===3||mode===4);lock()}
 /* ---------- ui wiring ---------- */
 const on=(i,f)=>$(i).onclick=f;
-on('choosePC',()=>chooseDevice('pc'));on('chooseMobile',()=>chooseDevice('mobile'));
 on('b1',()=>{ac();show('modes')});on('newsButton',()=>{back='title';show('newsScreen')});on('newsBack',()=>show('title'));on('b2',()=>{back='title';show('set')});on('b3',()=>{back='title';show('ctrl')});
 on('m1',()=>start(1));on('m2',()=>start(2));on('partyModeButton',()=>openPartySetup());document.querySelectorAll('.bk').forEach(b=>b.onclick=()=>show(back=='pause'?'pause':'title'));
 on('p1',resume);on('p2',()=>{back='pause';show('set')});on('p3',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});on('o1',()=>showRes(false));on('r1',()=>{if(mode===4&&partyIsHost)startPartyMatch();else if(mode===4&&partyConn&&partyConn.open){state='title';if(localAvatar)localAvatar.g.visible=false;partySetLobbyStatus('ホストの開始を待っています。');show('partyLobby')}else start(mode,true)});on('r2',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});
 function syncUI(){$('s1').value=S.sens*10;$('s2').value=S.vol*100;$('s3').value=S.dist*100;$('s4').value=S.q;$('s5').checked=S.fx;$('playerIdSetting').value=playerId;$('deviceSelect').value=deviceType||'pc'}
 $('s1').oninput=e=>{S.sens=e.target.value/10;save()};$('s2').oninput=e=>{S.vol=e.target.value/100;save()};$('s3').oninput=e=>{S.dist=e.target.value/100;save();applyQ()};
-$('s4').onchange=e=>{S.q=Math.min(+e.target.value,deviceType==='mobile'?2:3);save();applyQ();syncUI()};$('s5').onchange=e=>{S.fx=e.target.checked;save();applyQ()};$('deviceSelect').onchange=e=>{deviceType=e.target.value==='mobile'?'mobile':'pc';try{localStorage.setItem('nd_device',deviceType)}catch(err){}if(deviceType==='mobile'&&S.q>2)S.q=2;fb=deviceType==='mobile';locked=fb;save();applyQ();updateDeviceUI();syncUI();applyLanguage()};
+$('s4').onchange=e=>{S.q=Math.min(+e.target.value,deviceType==='mobile'?2:3);save();applyQ();syncUI()};$('s5').onchange=e=>{S.fx=e.target.checked;save();applyQ()};$('deviceSelect').onchange=e=>{deviceType=e.target.value==='mobile'?'mobile':'pc';try{localStorage.setItem('nd_device',deviceType)}catch(err){}if(deviceType==='mobile'&&S.q>2)S.q=2;if(deviceType==='pc'&&S.q<1)S.q=1;fb=deviceType==='mobile';locked=fb;save();applyQ();updateDeviceUI();syncUI();applyLanguage()};
 document.addEventListener('pointerlockchange',()=>{locked=fb||document.pointerLockElement==R.domElement;if(locked)lr=0;if(!locked&&state==='play'&&!consoleVisible&&mode!==3&&mode!==4)pause()});
 document.addEventListener('pointerlockerror',()=>{if(lr++<1){setTimeout(()=>{if(state=='play')lock()},1100)}else{fb=true;locked=true;msg('矢印キーで視点移動（Escでポーズ）')}});
 function clearIn(){for(const c in k)k[c]=0;mouseFiring=mouseZoom=touchFiring=touchZoom=false;firing=false;zoom=false;gamepadInput.fire=gamepadInput.aim=false}
@@ -1454,7 +1550,7 @@ function applyLanguage(){
   const consoleHead=document.querySelector('#consoleHead span');if(consoleHead)consoleHead.textContent=en?'CODE EDITOR · K : SHOW / HIDE':'コードエディター · Kキーで表示 / 非表示';
   const consoleLabels=document.querySelectorAll('#consoleWindow .console-label');if(consoleLabels[0])consoleLabels[0].textContent=en?'GAME SCRIPT / COMMAND':'ゲームコード / コマンド';if(consoleLabels[1])consoleLabels[1].textContent=en?'GLOBAL MESSAGE / SEND TO ALL PLAYERS':'全プレイヤーへのメッセージ';
   const setupHead=document.querySelector('#idSetup h2');if(setupHead)setupHead.textContent=en?'PLAYER ID':'プレイヤーID';const setupP=document.querySelectorAll('#idSetup p');if(setupP[0])setupP[0].textContent=en?'Set the ID displayed above your character':'ゲーム内で表示するIDを設定してください';if(setupP[1])setupP[1].textContent=en?'1–16 characters; Japanese and Latin text are supported':'日本語・英数字など／1〜16文字';
-  set('saveFirstPlayerId',en?'SAVE ID AND CONTINUE':'IDを保存して開始');set('savePlayerIdSetting',en?'SAVE':'保存');set('choosePC',en?'PC':'PC');set('chooseMobile',en?'SMARTPHONE':'スマートフォン');
+  set('saveFirstPlayerId',en?'SAVE ID AND CONTINUE':'IDを保存して開始');set('savePlayerIdSetting',en?'SAVE':'保存');
   const modeHead=document.querySelector('#modes h2');if(modeHead)modeHead.textContent=t.modes;set('codeGateTitle',t.codeTitle);set('accessSubmit',t.codeSubmit);
   const labels=document.querySelectorAll('#set .row label');const vals=[t.sensitivity,t.volume,t.distance,t.quality,t.effects,t.language,en?'Device':'操作デバイス',en?'Player name':'プレイヤー名'];labels.forEach((el,i)=>{if(vals[i])el.textContent=vals[i]});$('deviceSelect').options[0].textContent='PC';$('deviceSelect').options[1].textContent=en?'Smartphone':'スマートフォン';document.querySelectorAll('.bk').forEach(el=>el.textContent=t.back);
   const ctrlHead=document.querySelector('#ctrl h2');if(ctrlHead)ctrlHead.textContent=en?'CONTROLS':'操作方法';const setHead=document.querySelector('#set h2');if(setHead)setHead.textContent=en?'SETTINGS':'設定';const pauseHead=document.querySelector('#pause h2');if(pauseHead)pauseHead.textContent=t.pause;const overHead=document.querySelector('#over h1');if(overHead)overHead.textContent=en?'GAME OVER':'GAME OVER';const cp=document.querySelector('#ctrl p');if(cp){cp.textContent=t.help;if(deviceType==='mobile')cp.textContent+='\n'+(en?'Left stick: move / Drag right side: look / FIRE, AIM and JUMP buttons: action':'左下スティック：移動 ／ 右側をドラッグ：視点操作 ／ FIRE・AIM・JUMPボタン：操作');}
@@ -1954,6 +2050,6 @@ $('langSelect').addEventListener('change',e=>{S.lang=e.target.value==='en'?'en':
 
 buildWorld();gbuild();mmBase();syncJapanTimeTheme(true);syncUI();resetW();setWeapon('rifle');applyLanguage();updateInventory();updateFriendModeButton();
 localAvatar=createPlayerAvatar(playerId||'PLAYER',!!consoleUnlocked);scene.add(localAvatar.g);localAvatar.g.visible=false;updateViewMode();
-if(deviceType){if(playerId){$('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;show('title');initNetwork()}else show('idSetup')}else show('deviceSetup');
+if(playerId){$('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;show('title');initNetwork()}else show('idSetup');
 updateDeviceUI();syncJapanTimeTheme(false);requestAnimationFrame(loop);
 </script></body></html>
