@@ -317,7 +317,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 <div class="scr" id="res"><h2 id="rt"></h2><p id="rb"></p><button id="r1">もう一度</button><button id="r2">タイトルへ</button></div>
 
 
-<div class="scr" id="codeGate"><h2 id="codeGateTitle">ACCESS CODE</h2><p>コードを入力してください</p><input id="accessCode" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="••••••"><div id="accessMsg"></div><button id="accessSubmit">認証</button><button class="bk">戻る</button></div>
+<div class="scr" id="codeGate"><h2 id="codeGateTitle">ACCESS CODE</h2><p>コードを入力してください</p><input id="accessCode" type="text" inputmode="text" maxlength="24" autocomplete="off" placeholder="開発者コンソール起動"><div id="accessMsg"></div><button id="accessSubmit">認証</button><button class="bk">戻る</button></div>
 <div id="consoleWindow" aria-label="Game command console">
   <div id="consoleHead"><div><strong>NEON DISTRICT // DEVELOPER CONSOLE</strong><br><span>CODE EDITOR · P : SHOW / HIDE</span></div><div id="peerStatus">P2P AUTO: CONNECTING</div><button id="consoleClose" type="button">閉じる</button></div>
   <div id="consoleBody">
@@ -1928,7 +1928,7 @@ function runGameCommand(raw){
   consoleLog('E001: 未対応のゲームコードです。コマンド一覧を確認してください。','err');return false;
 }
 function showCommandHelp(){
-  consoleLog('例: 雨を降らせる ／ 雨を止める ／ 朝にする ／ 昼にする ／ 夜にする ／ フレンドマッチ解除 ／ フレンドマッチをロックして ／ 飛行モードをオンにする ／ 飛行モードをオフにする ／ 自分にロケランを与える ／ 全ての武器を与える ／ 体力を最大にする ／ シールドを最大にする ／ 弾薬を補充する ／ 敵を全滅させる ／ 昼にする ／ 最高画質にする','info');
+  consoleLog('例: 木箱を追加 ／ バリケードを追加 ／ 街灯を追加 ／ ドラム缶を追加 ／ 雨を降らせる ／ 雨を止める ／ 朝にする ／ 昼にする ／ 夜にする ／ フレンドマッチ解除 ／ フレンドマッチをロックして ／ 飛行モードをオンにする ／ 飛行モードをオフにする ／ 自分にロケランを与える ／ 全ての武器を与える ／ 体力を最大にする ／ シールドを最大にする ／ 弾薬を補充する ／ 敵を全滅させる ／ 昼にする ／ 最高画質にする','info');
 }
 
 /* ---------- automatic PeerJS room + WebRTC player mesh ---------- */
@@ -2323,7 +2323,7 @@ function handlePartyGuestPacket(packet){
 let partyBuildingChoice='glass',partyLandmarkBuilt=false;
 function addPartyLandmark(choice){
  if(partyLandmarkBuilt)return;partyLandmarkBuilt=true;
- const group=new T.Group(),x=56,z=0;
+ const group=new T.Group(),x=35,z=0;
  const shell=new T.MeshPhysicalMaterial({color:choice==='glass'?0x263d4a:0x667176,roughness:choice==='glass'?.28:.78,metalness:choice==='glass'?.5:.22,clearcoat:.65,clearcoatRoughness:.18});
  const glazing=new T.MeshPhysicalMaterial({color:choice==='glass'?0x57a5bb:0x3d4b51,roughness:.1,metalness:.65,transparent:true,opacity:.8,clearcoat:1});
  const steel=new T.MeshStandardMaterial({color:0x202d36,roughness:.32,metalness:.86});
@@ -2353,7 +2353,7 @@ function leavePartyRoom(returnToModes=true){
   if(partyIsHost){broadcastParty({type:'partyClosed',roomCode:partyCode});}
   else if(partyConn&&partyConn.open){try{partyConn.send({type:'partyLeave',playerId:playerId||'PLAYER'})}catch(e){}try{partyConn.close()}catch(e){}}
   if(partyPeer){try{partyPeer.destroy()}catch(e){}}
-  partyPeer=null;partyConn=null;partyIsHost=false;partyCode='';partyStarted=false;partyConnections.clear();partyMembers.clear();
+  partyPeer=null;partyConn=null;partyIsHost=false;partyCode='';partyStarted=false;partyLandmarkBuilt=false;partyConnections.clear();partyMembers.clear();
   for(const [id,p] of remotePlayers){scene.remove(p.g);p.label.material.map.dispose()}remotePlayers.clear();playerStates.clear();updatePeerStatus();
   if(returnToModes)show('modes');
 }
