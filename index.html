@@ -2306,7 +2306,7 @@ function handlePartyGuestPacket(packet){
     renderPartyRoster(packet.players||[]);partySetLobbyStatus('参加者が接続しています。ホストの開始を待っています。');return;
   }
   if(packet.type==='partyStart'){
-    if(packet.roomCode!==partyCode)return;partyStarted=true;partySetLobbyStatus('ゲーム開始！');start(4,true);return;
+    if(packet.roomCode!==partyCode)return;partyStarted=true;partyBuildingChoice=packet.building==='industrial'?'industrial':'glass';addPartyLandmark(partyBuildingChoice);partySetLobbyStatus('ゲーム開始！');start(4,true);return;
   }
   if(packet.type==='partyClosed'){partySetLobbyStatus('ホストが部屋を閉じました。');return}
   if(packet.type==='partyRename'){if(packet.oldId)removePartyPlayer(packet.oldId);return}
@@ -2315,9 +2315,34 @@ function handlePartyGuestPacket(packet){
   if(packet.type==='chatDelivery'){consoleLog('パーティーメッセージは自分を含め '+Number(packet.count||1)+' 人の画面に配信されました。','ok');return}
   if(packet.type==='devObject'){receiveDeveloperObject(packet,null,true);return}
 }
+let partyBuildingChoice='glass',partyLandmarkBuilt=false;
+function addPartyLandmark(choice){
+ if(partyLandmarkBuilt)return;partyLandmarkBuilt=true;
+ const group=new T.Group(),x=56,z=0;
+ const shell=new T.MeshPhysicalMaterial({color:choice==='glass'?0x263d4a:0x667176,roughness:choice==='glass'?.28:.78,metalness:choice==='glass'?.5:.22,clearcoat:.65,clearcoatRoughness:.18});
+ const glazing=new T.MeshPhysicalMaterial({color:choice==='glass'?0x57a5bb:0x3d4b51,roughness:.1,metalness:.65,transparent:true,opacity:.8,clearcoat:1});
+ const steel=new T.MeshStandardMaterial({color:0x202d36,roughness:.32,metalness:.86});
+ const neon=new T.MeshStandardMaterial({color:0x39e6ff,emissive:0x087d91,emissiveIntensity:1.3});
+ const box=(w,h,d,mat,px,py,pz)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat);o.position.set(px,py,pz);o.castShadow=o.receiveShadow=true;group.add(o);return o};
+ box(15,.55,13,steel,x,.27,z);
+ if(choice==='glass'){
+  box(13,10,.55,shell,x,5.5,z-5.8);box(13,10,.55,shell,x,5.5,z+5.8);box(.55,10,11.5,shell,x-6.2,5.5,z);box(.55,10,11.5,shell,x+6.2,5.5,z);
+  for(let y=1.2;y<10;y+=1.35){box(12,.055,.1,steel,x,y,z-6.1);box(12,.055,.1,steel,x,y,z+6.1)}
+  for(let xx=-5;xx<=5;xx+=1.25){box(.07,9.5,.1,steel,x+xx,5.5,z-6.1);box(.07,9.5,.1,steel,x+xx,5.5,z+6.1)}
+  box(13,.35,13,steel,x,10.65,z);
+ }else{
+  box(14,5.8,.8,shell,x,3.1,z-5.8);box(14,5.8,.8,shell,x,3.1,z+5.8);box(.8,5.8,11.6,shell,x-6.6,3.1,z);box(.8,5.8,11.6,shell,x+6.6,3.1,z);
+  box(5,4.2,.14,glazing,x,2.7,z-6.25);box(5,4.2,.14,glazing,x,2.7,z+6.25);
+  for(let xx=-5;xx<=5;xx+=2.5){box(.14,5.6,.18,steel,x+xx,3,z-6.32);box(.14,5.6,.18,steel,x+xx,3,z+6.32)}
+  box(14,.45,12,steel,x,6.25,z);
+  for(let xx=-5;xx<=5;xx+=2.5){box(.1,1.1,.1,steel,x+xx,6.9,z-5);box(.1,1.1,.1,steel,x+xx,6.9,z+5)}
+ }
+ box(5,.35,.16,neon,x,8.8,z-6.45);
+ const light=new T.PointLight(0x39e6ff,2.4,24,1.8);light.position.set(x,7,z-7);group.add(light);scene.add(group);
+}
 function startPartyMatch(){
-  if(!partyIsHost||!partyCode){partySetLobbyStatus('部屋を作ったプレイヤーだけが開始できます。');return}
-  partyStarted=true;partySetLobbyStatus('ゲームを開始しています...');broadcastParty({type:'partyStart',roomCode:partyCode,by:playerId||'PLAYER',ts:Date.now()});start(4,true);
+ if(!partyIsHost||!partyCode){partySetLobbyStatus('部屋を作ったプレイヤーだけが開始できます。');return}
+ partyBuildingChoice=$('partyBuildingChoice')?.value==='industrial'?'industrial':'glass';partyStarted=true;partySetLobbyStatus('ゲームを開始しています...');broadcastParty({type:'partyStart',roomCode:partyCode,building:partyBuildingChoice,by:playerId||'PLAYER',ts:Date.now()});addPartyLandmark(partyBuildingChoice);start(4,true);
 }
 function leavePartyRoom(returnToModes=true){
   if(partyIsHost){broadcastParty({type:'partyClosed',roomCode:partyCode});}
