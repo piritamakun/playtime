@@ -305,11 +305,11 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
   <div id="friendChatForm"><input id="friendChatInput" maxlength="240" placeholder="メッセージを入力..."><button id="friendChatSend" type="button">送信</button></div>
 </div>
 <div id="bootRecovery" role="alert" aria-live="assertive"><section class="boot-card"><h2>NEON DISTRICT</h2><p id="bootRecoveryMessage">起動時の問題を検出しました。</p><div class="boot-actions"><button type="button" onclick="location.reload()">再読み込み</button><button id="bootSafeReload" type="button">軽量モードで再起動</button></div></section></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="this.onerror=null;document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js&quot;><\\/script>')"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="this.onerror=null;document.write('<scr'+'ipt src=&quot;https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js&quot;><'+'/scr'+'ipt>')"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
@@ -319,9 +319,12 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 const $=i=>document.getElementById(i);
 function reportBootFailure(title,error){
  const panel=$('bootRecovery'),message=$('bootRecoveryMessage');
- if(!panel||!message)return;
  const detail=error&&error.message?String(error.message):String(error||'原因を特定できませんでした');
- message.textContent=title+'\n'+detail+'\n\nグラフィック設定を軽くして再読み込みしてください。問題が続く場合はブラウザーのハードウェアアクセラレーションとWebGLを確認してください。';
+ window.__ndBootFailures=window.__ndBootFailures||[];
+ window.__ndBootFailures.push({title:String(title||'起動エラー'),detail:detail.slice(0,1800),time:Date.now()});
+ try{console.error('[NEON DISTRICT BOOT]',title,error)}catch(ignore){}
+ if(!panel||!message)return;
+ message.textContent=title+'\n'+detail+'\n\n原因を記録しました。軽量モードへの切替は描画負荷が原因の場合にのみ有効です。';
  panel.classList.add('show');
 }
 let gameBootComplete=false;
@@ -406,8 +409,25 @@ R.toneMapping=T.ACESFilmicToneMapping;R.outputEncoding=T.sRGBEncoding;R.toneMapp
 R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const err=new Error('WebGL context lost。ページを再読み込みしてください。');reportBootFailure('グラフィック処理が停止しました',err);try{addRuntimeError(err,'error','webgl')}catch(ignore){}});
 R.domElement.addEventListener('webglcontextrestored',()=>{const err=new Error('WebGLコンテキストが復旧しました。安全のため再読み込みしてください。');reportBootFailure('グラフィック機能が復旧しました',err);try{addRuntimeError(err,'warn','webgl')}catch(ignore){}});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(75,1,.05,520);scene.add(cam);scene.fog=new T.Fog(0x8899aa,20,150);
+const ndBootWarnings=window.__ndBootWarnings||(window.__ndBootWarnings=[]);
 let composer=null,bloomPass=null;
-try{if(deviceType==='pc'&&T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(R);composer.addPass(new T.RenderPass(scene,cam));bloomPass=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.72,.58,.74);composer.addPass(bloomPass)}}catch(e){composer=null;bloomPass=null}
+if(deviceType==='pc'){
+ const postFxRequired=['Pass','ShaderPass','CopyShader','LuminosityHighPassShader','EffectComposer','RenderPass','UnrealBloomPass'];
+ const postFxMissing=postFxRequired.filter(name=>!T[name]);
+ if(postFxMissing.length){
+  ndBootWarnings.push('ポストエフェクト用Three.js拡張の読み込み不足: '+postFxMissing.join(', '));
+ }else{
+  try{
+   composer=new T.EffectComposer(R);
+   composer.addPass(new T.RenderPass(scene,cam));
+   bloomPass=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.72,.58,.74);
+   composer.addPass(bloomPass);
+  }catch(e){
+   composer=null;bloomPass=null;
+   ndBootWarnings.push('ポストエフェクト初期化失敗: '+String(e&&e.stack||e));
+  }
+ }
+}
 const hemi=new T.HemisphereLight(0xb9d9ff,0x332b25,.92),sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(hemi,sun,sun.target);
 const sc=sun.shadow.camera;sc.left=sc.bottom=-58;sc.right=sc.top=58;sc.near=.5;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.00018;sun.shadow.normalBias=.022;sun.shadow.radius=3.4;
 const QS=[
@@ -1898,6 +1918,7 @@ function showCommandHelp(){
 /* ---------- automatic PeerJS room + WebRTC player mesh ---------- */
 const ROOM_PEER_ID='neon-district-global-room-140923-v1';
 let roomPeer=null,roomRole='starting',hostConn=null,hostConnections=new Map(),meshConnections=new Map(),remotePlayers=new Map(),playerStates=new Map(),netElectionBusy=false,netReconnectTimer=null;
+let netInitTimeout=null,netPeerTimeout=null,netHostTimeout=null,netInitBusy=false,netRetryCount=0,netState='starting',netDetail='起動中';
 const seenRoomPackets=new Set();
 const PARTY_PREFIX='neon-district-party-';
 let partyPeer=null,partyConn=null,partyIsHost=false,partyCode='',partyStarted=false,partyConnections=new Map(),partyMembers=new Map();
@@ -1909,10 +1930,283 @@ function updateFriendModeButton(){
 function applyFriendUnlocked(value){friendUnlocked=!!value;try{if(friendUnlocked)NDStore.setItem('nd_friend_unlocked','1');else NDStore.removeItem('nd_friend_unlocked')}catch(e){}updateFriendModeButton()}
 
 function updatePeerStatus(){
-  const count=roomRole==='host'?[...hostConnections.values()].filter(c=>c&&c.open).length:((hostConn&&hostConn.open)?1:0)+[...meshConnections.values()].filter(c=>c&&c.open).length;
-  const role=roomRole==='host'?'HOST':roomRole==='guest'?(hostConn&&hostConn.open?'MESH':count?'PEERS':'SEARCHING'):'CONNECTING';
-  const status=`P2P AUTO · ${role} · ${count}`;$('peerStatus').textContent=status;const menuStatus=$('lobbyStatus');if(menuStatus)menuStatus.textContent=status;
-  const fc=$('friendChatCount');if(fc)fc.textContent=`${remotePlayers.size+1} ONLINE`;
+ const count=roomRole==='host'?[...hostConnections.values()].filter(c=>c&&c.open).length:((hostConn&&hostConn.open)?1:0)+[...meshConnections.values()].filter(c=>c&&c.open).length;
+ let label='CONNECTING';
+ if(roomRole==='host')label='HOST READY';
+ else if(roomRole==='guest'){
+  if(hostConn&&hostConn.open)label='CONNECTED';
+  else if(count>0)label='MESH CONNECTED';
+  else if(netState==='connecting-host')label='CONNECTING';
+  else if(netState==='reconnecting')label='RECONNECTING';
+  else if(netState==='timeout')label='TIMEOUT';
+  else label='SEARCHING HOST';
+ }else if(roomRole==='offline')label='OFFLINE';
+ else if(netState==='timeout')label='TIMEOUT';
+ else if(netState==='reconnecting')label='RECONNECTING';
+ const detail=netDetail?((' · ')+netDetail):'';
+ const status='P2P AUTO · '+label+' · '+count+detail;
+ const peerStatus=$('peerStatus'),menuStatus=$('lobbyStatus');
+ if(peerStatus)peerStatus.textContent=status;
+ if(menuStatus)menuStatus.textContent=status;
+ const fc=$('friendChatCount');if(fc)fc.textContent=(remotePlayers.size+1)+' ONLINE';
+}
+function setNetworkState(nextState,detail){
+ netState=nextState;
+ if(detail!==undefined)netDetail=String(detail||'');
+ updatePeerStatus();
+}
+function clearNetworkTimers(){
+ if(netInitTimeout){clearTimeout(netInitTimeout);netInitTimeout=null}
+ if(netPeerTimeout){clearTimeout(netPeerTimeout);netPeerTimeout=null}
+ if(netHostTimeout){clearTimeout(netHostTimeout);netHostTimeout=null}
+}
+function networkErrorMessage(err){
+ const type=String(err&&err.type||'');
+ const message=String(err&&err.message||err||'通信エラー');
+ if(type==='unavailable-id'||/unavailable-id/i.test(message))return '共有ルームは使用中です。参加側に切替';
+ if(type==='peer-unavailable'||/peer-unavailable/i.test(message))return 'ホストが見つかりません。再試行';
+ if(type==='network'||type==='server-error')return 'PeerJSサーバーまたはネットワークに接続できません';
+ return message.slice(0,100);
+}
+function becomeHost(peer){
+ if(!peer)return;
+ if(netReconnectTimer){clearTimeout(netReconnectTimer);netReconnectTimer=null}
+ clearNetworkTimers();
+ if(roomPeer&&roomPeer!==peer&&!roomPeer.destroyed){try{roomPeer.destroy()}catch(e){}}
+ roomPeer=peer;roomRole='host';hostConn=null;meshConnections.clear();hostConnections.clear();netRetryCount=0;
+ setNetworkState('connected','共有ルームのホストとして待機中');
+ peer.on('connection',attachHostConnection);
+ peer.on('disconnected',()=>{
+  if(roomPeer!==peer)return;
+  setNetworkState('reconnecting','ホスト接続を再確立しています');
+  try{peer.reconnect()}catch(e){
+   try{peer.destroy()}catch(ignore){}
+   roomPeer=null;roomRole='offline';
+   setNetworkState('timeout',networkErrorMessage(e));
+   scheduleReconnect('ホスト接続を再確立できません');
+  }
+  if(netPeerTimeout)clearTimeout(netPeerTimeout);
+  netPeerTimeout=setTimeout(()=>{
+   netPeerTimeout=null;
+   if(roomPeer===peer&&peer.disconnected){
+    try{peer.destroy()}catch(e){}
+    roomPeer=null;roomRole='offline';
+    setNetworkState('timeout','再接続がタイムアウトしました');
+    scheduleReconnect('P2Pホストを再起動します');
+   }
+  },9000);
+ });
+ peer.on('open',()=>{
+  if(roomPeer!==peer||roomRole!=='host')return;
+  if(netPeerTimeout){clearTimeout(netPeerTimeout);netPeerTimeout=null}
+  setNetworkState('connected','共有ルームのホストとして待機中');
+ });
+ peer.on('error',e=>{
+  console.warn('PeerJS host error',e);
+  addRuntimeError(e||'PeerJS host error','warn','p2p-host');
+  if(roomPeer===peer)setNetworkState('reconnecting',networkErrorMessage(e));
+ });
+}
+function connectToHost(){
+ if(roomRole!=='guest'||!roomPeer||roomPeer.destroyed)return;
+ if(hostConn&&hostConn.open)return;
+ if(hostConn&&!hostConn.open){
+  if(netHostTimeout){clearTimeout(netHostTimeout);netHostTimeout=null}
+  try{hostConn.close()}catch(e){}
+  hostConn=null;
+ }
+ let conn;
+ try{
+  setNetworkState('connecting-host','共有ルームへ接続しています');
+  conn=roomPeer.connect(ROOM_PEER_ID,{reliable:true,metadata:{playerId:playerId||'PLAYER'}});
+  hostConn=conn;
+ }catch(e){
+  hostConn=null;
+  setNetworkState('timeout',networkErrorMessage(e));
+  scheduleReconnect('ホストへの接続に失敗しました');
+  return;
+ }
+ netHostTimeout=setTimeout(()=>{
+  if(hostConn!==conn||conn.open)return;
+  netHostTimeout=null;hostConn=null;
+  try{conn.close()}catch(e){}
+  setNetworkState('timeout','ホストへの接続が時間切れです。再接続します');
+  scheduleReconnect('ホスト応答タイムアウト');
+ },8000);
+ conn.on('open',()=>{
+  if(hostConn!==conn)return;
+  if(netHostTimeout){clearTimeout(netHostTimeout);netHostTimeout=null}
+  netRetryCount=0;
+  try{conn.send({...playerSnapshot(),type:'hello'});conn.send({type:'snapshotRequest'})}
+  catch(e){addRuntimeError(e,'warn','p2p-initial-packet')}
+  setNetworkState('connected','共有ルームに接続しました');
+ });
+ conn.on('data',handleGuestPacket);
+ conn.on('close',()=>{
+  if(netHostTimeout){clearTimeout(netHostTimeout);netHostTimeout=null}
+  if(hostConn===conn)hostConn=null;
+  if(roomRole==='guest'){setNetworkState('reconnecting','共有ルームとの接続が切れました');scheduleReconnect('共有ルームとの接続が切れました')}
+ });
+ conn.on('error',err=>{
+  addRuntimeError(err||'Global host connection error','warn','p2p-global-conn');
+  if(netHostTimeout){clearTimeout(netHostTimeout);netHostTimeout=null}
+  if(hostConn===conn)hostConn=null;
+  setNetworkState('reconnecting',networkErrorMessage(err));
+  scheduleReconnect('共有ルームへの接続に失敗しました');
+ });
+}
+function scheduleReconnect(reason){
+ if(netReconnectTimer){
+  setNetworkState('reconnecting',reason||'再接続を予約しています');
+  return;
+ }
+ const delay=Math.min(11000,2500+Math.min(netRetryCount,6)*1200);
+ netRetryCount++;
+ setNetworkState('reconnecting',(reason||'通信が切れました')+' · '+Math.ceil(delay/1000)+'秒後に再試行');
+ netReconnectTimer=setTimeout(()=>{
+  netReconnectTimer=null;
+  if(roomRole==='guest'&&roomPeer&&!roomPeer.destroyed){
+   if(!hostConn||!hostConn.open)connectToHost();
+   if(netRetryCount>0&&netRetryCount%3===0)tryBecomeHost();
+  }else{
+   if(roomPeer){try{roomPeer.destroy()}catch(e){}}
+   roomPeer=null;roomRole='offline';
+   initNetwork();
+  }
+ },delay);
+}
+function tryBecomeHost(){
+ if(netElectionBusy||roomRole!=='guest'||!window.Peer)return;
+ netElectionBusy=true;
+ setNetworkState('reconnecting','共有ルームのホスト状態を確認しています');
+ let candidate;
+ try{candidate=new Peer(ROOM_PEER_ID,{debug:0})}
+ catch(e){netElectionBusy=false;setNetworkState('searching','ホスト権限を取得できません。参加側で再試行します');return}
+ let settled=false;
+ const electionTimer=setTimeout(()=>{
+  if(settled)return;
+  settled=true;netElectionBusy=false;
+  try{candidate.destroy()}catch(e){}
+  setNetworkState('searching','共有ルームを検索しています');
+  if(!netReconnectTimer)scheduleReconnect('ホストが応答しません');
+ },6500);
+ candidate.on('open',()=>{
+  if(settled)return;
+  settled=true;clearTimeout(electionTimer);netElectionBusy=false;
+  becomeHost(candidate);
+ });
+ candidate.on('error',err=>{
+  if(settled)return;
+  settled=true;clearTimeout(electionTimer);netElectionBusy=false;
+  try{candidate.destroy()}catch(e){}
+  if(roomRole==='guest'){
+   setNetworkState('searching',networkErrorMessage(err));
+   if(!netReconnectTimer)scheduleReconnect('共有ルームを検索しています');
+  }
+ });
+}
+function becomeGuest(reason){
+ if(!window.Peer){
+  roomRole='offline';setNetworkState('offline','PeerJSを読み込めません。ソロプレイは可能です');return;
+ }
+ if(roomRole==='guest'&&roomPeer&&!roomPeer.destroyed){setNetworkState('searching',reason||'共有ホストを検索しています');connectToHost();return}
+ clearNetworkTimers();
+ if(roomPeer&&!roomPeer.destroyed){try{roomPeer.destroy()}catch(e){}}
+ roomPeer=null;hostConn=null;roomRole='starting';
+ setNetworkState('connecting-peer',reason||'参加用P2P接続を開始しています');
+ let peer;
+ try{peer=new Peer(undefined,{debug:0})}
+ catch(e){
+  roomRole='offline';setNetworkState('offline',networkErrorMessage(e)+'。ソロプレイは可能です');
+  scheduleReconnect('P2P接続を再試行します');return;
+ }
+ let settled=false;
+ netPeerTimeout=setTimeout(()=>{
+  if(settled)return;
+  settled=true;netPeerTimeout=null;
+  try{peer.destroy()}catch(e){}
+  if(roomPeer===peer)roomPeer=null;
+  roomRole='offline';
+  setNetworkState('timeout','参加用P2P接続の起動がタイムアウトしました。ソロプレイは可能です');
+  scheduleReconnect('P2P接続を再試行します');
+ },9000);
+ peer.on('open',()=>{
+  if(settled&&roomPeer!==peer)return;
+  if(!settled){
+   settled=true;
+   if(netPeerTimeout){clearTimeout(netPeerTimeout);netPeerTimeout=null}
+  }
+  roomPeer=peer;roomRole='guest';netRetryCount=0;
+  setNetworkState('searching',reason||'共有ホストを検索しています');
+  connectToHost();
+ });
+ peer.on('connection',attachMeshConnection);
+ peer.on('error',err=>{
+  console.warn('PeerJS guest error',err);
+  addRuntimeError(err||'PeerJS guest error','warn','p2p-guest');
+  if(!settled){
+   settled=true;
+   if(netPeerTimeout){clearTimeout(netPeerTimeout);netPeerTimeout=null}
+   try{peer.destroy()}catch(e){}
+   roomPeer=null;roomRole='offline';
+   setNetworkState('offline',networkErrorMessage(err)+'。ソロプレイは可能です');
+   scheduleReconnect('P2P接続を再試行します');
+  }else if(roomPeer===peer){
+   setNetworkState('reconnecting',networkErrorMessage(err));
+   try{peer.reconnect()}catch(e){scheduleReconnect('P2Pシグナリングを再接続できません')}
+  }
+ });
+ peer.on('disconnected',()=>{
+  if(roomPeer!==peer)return;
+  setNetworkState('reconnecting','P2Pシグナリングを再接続しています');
+  try{peer.reconnect()}catch(e){scheduleReconnect('P2Pシグナリング再接続に失敗しました')}
+  if(netPeerTimeout)clearTimeout(netPeerTimeout);
+  netPeerTimeout=setTimeout(()=>{
+   netPeerTimeout=null;
+   if(roomPeer===peer&&peer.disconnected){
+    try{peer.destroy()}catch(e){}
+    roomPeer=null;roomRole='offline';
+    setNetworkState('timeout','P2Pシグナリング再接続がタイムアウトしました');
+    scheduleReconnect('P2P接続を再起動します');
+   }
+  },9000);
+ });
+}
+function initNetwork(){
+ if(!window.Peer){
+  roomRole='offline';setNetworkState('offline','PeerJS CDNを読み込めません。ソロプレイは可能です');return;
+ }
+ if(netInitBusy)return;
+ if(roomPeer&&!roomPeer.destroyed){
+  if(roomRole==='guest'&&(!hostConn||!hostConn.open))connectToHost();
+  updatePeerStatus();return;
+ }
+ if(netReconnectTimer){clearTimeout(netReconnectTimer);netReconnectTimer=null}
+ netInitBusy=true;roomRole='starting';
+ setNetworkState('connecting-peer','共有ルームへ接続しています');
+ let candidate;
+ try{candidate=new Peer(ROOM_PEER_ID,{debug:0})}
+ catch(e){netInitBusy=false;becomeGuest(networkErrorMessage(e));return}
+ let settled=false;
+ netInitTimeout=setTimeout(()=>{
+  if(settled)return;
+  settled=true;netInitBusy=false;netInitTimeout=null;
+  try{candidate.destroy()}catch(e){}
+  becomeGuest('共有ルームの起動がタイムアウトしたため参加側へ切替');
+ },9000);
+ candidate.on('open',()=>{
+  if(settled)return;
+  settled=true;netInitBusy=false;
+  if(netInitTimeout){clearTimeout(netInitTimeout);netInitTimeout=null}
+  netRetryCount=0;becomeHost(candidate);
+ });
+ candidate.on('error',err=>{
+  if(settled)return;
+  settled=true;netInitBusy=false;
+  if(netInitTimeout){clearTimeout(netInitTimeout);netInitTimeout=null}
+  try{candidate.destroy()}catch(e){}
+  becomeGuest(networkErrorMessage(err));
+ });
 }
 function playerSnapshot(){return {type:'state',playerId:playerId||'PLAYER',displayName:playerId||'PLAYER',x:P.x,y:P.y,z:P.z,yaw,crown:!!consoleUnlocked,mode,partyCode:mode===4?partyCode:'',active:state==='play'&&(mode===3||mode===4),ts:Date.now()}}
 function makeNameTexture(id,crown){
@@ -2232,8 +2526,13 @@ function createPartyRoom(){
     const code=String(Math.floor(Math.random()*9000)+1000);
     let peer;try{peer=new Peer(PARTY_PREFIX+code,{debug:0})}catch(e){tryCreate(attempt+1);return}
     let settled=false;
+    const peerOpenTimer=setTimeout(()=>{
+      if(settled)return;settled=true;try{peer.destroy()}catch(e){}
+      if(attempt<12)setTimeout(()=>tryCreate(attempt+1),180);
+      else partySetFeedback('部屋作成がタイムアウトしました。通信状態を確認してもう一度お試しください。');
+    },9000);
     peer.on('open',()=>{
-      if(settled)return;settled=true;partyPeer=peer;partyConn=null;partyIsHost=true;partyCode=code;partyStarted=false;partyConnections.clear();
+      if(settled)return;settled=true;clearTimeout(peerOpenTimer);partyPeer=peer;partyConn=null;partyIsHost=true;partyCode=code;partyStarted=false;partyConnections.clear();
       peer.on('connection',conn=>{
         if(partyConnections.size>=3){try{conn.send({type:'partyFull'})}catch(e){}try{conn.close()}catch(e){}return}
         partyConnections.set(conn.peer,{conn,name:'',playerId:''});
@@ -2245,8 +2544,8 @@ function createPartyRoom(){
     });
     peer.on('error',err=>{
       addRuntimeError(err||'Party room creation error','warn','p2p-party-create');
-      if(settled)return;settled=true;try{peer.destroy()}catch(e){}
-      if(attempt<12)setTimeout(()=>tryCreate(attempt+1),120);else partySetFeedback('部屋の作成に失敗しました。PeerJSサーバーへ接続できるか確認してください。');
+      if(settled)return;settled=true;clearTimeout(peerOpenTimer);try{peer.destroy()}catch(e){}
+      if(attempt<12)setTimeout(()=>tryCreate(attempt+1),180);else partySetFeedback('部屋の作成に失敗しました。PeerJSサーバーへ接続できるか確認してください。');
     });
   };
   tryCreate(1);
@@ -2257,14 +2556,32 @@ function joinPartyRoom(code){
   if(partyPeer)leavePartyRoom(false);
   partySetFeedback('部屋へ接続しています...');let peer;try{peer=new Peer(undefined,{debug:0})}catch(e){partySetFeedback('P2P接続を開始できません。');return}
   partyPeer=peer;partyIsHost=false;partyCode=clean;partyStarted=false;partyConnections.clear();
+  let peerOpened=false,connOpened=false,partyPeerOpenTimer=null,partyConnOpenTimer=null;
+  partyPeerOpenTimer=setTimeout(()=>{
+   if(peerOpened)return;
+   partySetFeedback('P2P接続がタイムアウトしました。ソロプレイはそのまま利用できます。');
+   try{peer.destroy()}catch(e){}
+   if(partyPeer===peer)partyPeer=null;
+  },9000);
   peer.on('open',()=>{
+    peerOpened=true;if(partyPeerOpenTimer){clearTimeout(partyPeerOpenTimer);partyPeerOpenTimer=null}
     const conn=peer.connect(PARTY_PREFIX+clean,{reliable:true,metadata:{playerId:playerId||'PLAYER'}});partyConn=conn;
-    conn.on('open',()=>{conn.send({type:'partyJoin',playerId:playerId||'PLAYER',name:playerId||'PLAYER'});$('partyRoomCode').textContent=partyCode;$('partyStartButton').style.display='none';partySetLobbyStatus('ホストの応答を待っています...');renderPartyRoster([{name:playerId||'PLAYER',host:false}]);show('partyLobby')});
+    partyConnOpenTimer=setTimeout(()=>{
+     if(connOpened)return;
+     partySetFeedback('部屋への接続がタイムアウトしました。番号と通信状態を確認してください。');
+     try{conn.close()}catch(e){}
+     if(partyConn===conn)partyConn=null;
+    },8500);
+    conn.on('open',()=>{connOpened=true;if(partyConnOpenTimer){clearTimeout(partyConnOpenTimer);partyConnOpenTimer=null}conn.send({type:'partyJoin',playerId:playerId||'PLAYER',name:playerId||'PLAYER'});$('partyRoomCode').textContent=partyCode;$('partyStartButton').style.display='none';partySetLobbyStatus('ホストの応答を待っています...');renderPartyRoster([{name:playerId||'PLAYER',host:false}]);show('partyLobby')});
     conn.on('data',handlePartyGuestPacket);
-    conn.on('close',()=>{partySetLobbyStatus('部屋との接続が切れました。');$('partyStartButton').style.display='none'});
-    conn.on('error',err=>{addRuntimeError(err||'Party room connection error','warn','p2p-party-guest');partySetLobbyStatus('部屋に接続できませんでした。番号を確認してください。')});
+    conn.on('close',()=>{if(partyConnOpenTimer){clearTimeout(partyConnOpenTimer);partyConnOpenTimer=null}partySetLobbyStatus('部屋との接続が切れました。');$('partyStartButton').style.display='none'});
+    conn.on('error',err=>{if(partyConnOpenTimer){clearTimeout(partyConnOpenTimer);partyConnOpenTimer=null}addRuntimeError(err||'Party room connection error','warn','p2p-party-guest');partySetLobbyStatus('部屋に接続できませんでした。番号を確認してください。')});
   });
-  peer.on('error',err=>{addRuntimeError(err||'Party guest peer error','warn','p2p-party-peer');if(!partyConn||!partyConn.open)partySetFeedback('P2P接続に失敗しました。部屋番号を確認してください。')});
+  peer.on('error',err=>{
+   if(partyPeerOpenTimer){clearTimeout(partyPeerOpenTimer);partyPeerOpenTimer=null}
+   addRuntimeError(err||'Party guest peer error','warn','p2p-party-peer');
+   if(!partyConn||!partyConn.open)partySetFeedback('P2P接続に失敗しました。部屋番号と通信状態を確認してください。');
+  });
 }
 function handlePartyHostPacket(packet,conn){
   if(!packet||typeof packet!=='object')return;
@@ -2397,6 +2714,8 @@ function restartInSafeMode(){
 window.addEventListener('error',e=>addRuntimeError((e.message||'Script error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:''),'error','window'));
 window.addEventListener('unhandledrejection',e=>addRuntimeError(e.reason&&e.reason.stack?e.reason.stack:e.reason,'error','promise'));
 (window.__ndStorageWarnings||[]).forEach(w=>addRuntimeError(w.action+' / '+w.key+' : '+w.error,'warn','data-storage'));
+(window.__ndBootWarnings||[]).forEach(w=>addRuntimeError(w,'warn','startup-dependency'));
+(window.__ndBootFailures||[]).forEach(w=>addRuntimeError(w.title+' : '+w.detail,'error','startup'));
 function bootStep(label,fn){try{fn()}catch(err){console.error('NEON DISTRICT startup step failed:',label,err);reportBootFailure('起動処理で問題が発生しました：'+label,err)}}
 function completeGameStartup(){
  bootStep('街の生成',buildWorld);
