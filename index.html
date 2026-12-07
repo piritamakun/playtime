@@ -301,7 +301,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 </div>
 <div class="scr" id="partyLobby"><h2>PARTY LOBBY</h2><p>ROOM NUMBER</p><div id="partyRoomCode">----</div><p id="partyLobbyStatus">接続を待っています...</p><div id="partyPlayers"></div><button id="partyStartButton" type="button" style="display:none">ゲーム開始</button><button id="partyLeaveButton" type="button">部屋を退出</button>
 </div>
-<div class="scr" id="ctrl"><h2>CONTROLS</h2><p>W A S D：移動　／　マウス：視点　／　左クリック：射撃<br>右クリック(長押し)：ズーム　／　R：リロード　／　Shift：ダッシュ<br>Space：ジャンプ（低い遮蔽物に乗れます）　／　1〜4：武器切替<br>Esc：ポーズ・マウス解除\nコントローラー：左スティック移動 / 右スティック視点 / RT射撃 / LT照準 / Aジャンプ / Bしゃがみ / Xリロード / Y視点切替 / LB・RB武器切替 / L3ダッシュ / STARTポーズ<br>赤いタルは撃つと爆発します</p><button class="bk">戻る</button></div>
+<div class="scr" id="ctrl"><h2>CONTROLS</h2><p>W A S D：移動　／　マウス：視点　／　左クリック：射撃<br>右クリック(長押し)：ズーム　／　R：リロード　／　Shift：ダッシュ<br>Space：ジャンプ（低い遮蔽物に乗れます）　／　1〜8：武器切替<br>Esc：ポーズ・マウス解除\nコントローラー：左スティック移動 / 右スティック視点 / RT射撃 / LT照準 / Aジャンプ / Bしゃがみ / Xリロード / Y視点切替 / LB・RB武器切替 / L3ダッシュ / STARTポーズ<br>赤いタルは撃つと爆発します</p><button class="bk">戻る</button></div>
 <div class="scr" id="set"><h2>SETTINGS</h2>
 <div class="row"><label>マウス感度</label><input type="range" id="s1" min="2" max="30"></div>
 <div class="row"><label>音量</label><input type="range" id="s2" min="0" max="100"></div>
@@ -894,15 +894,28 @@ function updatePremiumAtmosphere(dt){
 
 
 function initWeather(){
- const count=deviceType==='mobile'?520:1250,positions=new Float32Array(count*4*3),indices=new Uint16Array(count*6),drops=[];
+ const count=Math.round((deviceType==='mobile'?520:1250)*(isContentInstalled('weather-storm')?1.45:1)),positions=new Float32Array(count*4*3),indices=new Uint16Array(count*6),drops=[];
  for(let i=0;i<count;i++){
   const d={x:rnd(-28,28),y:rnd(9,42),z:rnd(-28,28),speed:rnd(27,43),slant:rnd(.12,.34)};drops.push(d);
   const p=i*12,b=i*4;positions[p]=d.x-.014;positions[p+1]=d.y;positions[p+2]=d.z;positions[p+3]=d.x+.014;positions[p+4]=d.y;positions[p+5]=d.z;positions[p+6]=d.x+d.slant+.012;positions[p+7]=d.y-1.18;positions[p+8]=d.z-.09;positions[p+9]=d.x+d.slant-.012;positions[p+10]=d.y-1.18;positions[p+11]=d.z-.09;
   const q=i*6;indices[q]=b;indices[q+1]=b+1;indices[q+2]=b+2;indices[q+3]=b;indices[q+4]=b+2;indices[q+5]=b+3;
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setIndex(new T.BufferAttribute(indices,1));geo.attributes.position.setUsage(T.DynamicDrawUsage);
- const mat=new T.MeshBasicMaterial({color:0xb7e3f7,transparent:true,opacity:deviceType==='mobile'?.30:.48,depthWrite:false,side:T.DoubleSide});
+ const mat=new T.MeshBasicMaterial({color:0xb7e3f7,transparent:true,opacity:(deviceType==='mobile'?.34:.52)*(isContentInstalled('weather-storm')?1.18:1),depthWrite:false,side:T.DoubleSide});
  const lines=new T.Mesh(geo,mat);lines.frustumCulled=false;lines.visible=false;scene.add(lines);rainSystem={count,drops,geo,lines};weatherDelay=rnd(28,72);isRaining=false;rainRemaining=0;
+}
+function rebuildWeatherParticles(){
+ const oldRain=isRaining,oldRemaining=rainRemaining,oldDelay=weatherDelay;
+ if(rainSystem){
+  scene.remove(rainSystem.lines);
+  rainSystem.geo.dispose();
+  rainSystem.lines.material.dispose();
+  rainSystem=null;
+ }
+ isRaining=oldRain;rainRemaining=oldRemaining;weatherDelay=oldDelay;
+ initWeather();
+ isRaining=oldRain;rainRemaining=oldRemaining;weatherDelay=oldDelay;
+ if(rainSystem)rainSystem.lines.visible=oldRain&&!(state==='play'&&isIndoors(P.x,P.z,P.y));
 }
 function setRainState(on,duration=0){
  if(isRaining===on){if(on&&duration>0)rainRemaining=duration;return}isRaining=on;if(rainSystem)rainSystem.lines.visible=on&&!(state==='play'&&isIndoors(P.x,P.z,P.y));
@@ -915,7 +928,7 @@ function updateWeather(dt){
  M.asph.roughness=.91-wetness*.68;M.asph.metalness=.02+wetness*.20;M.asph.envMapIntensity=.55+wetness*.9;
  M.ground.roughness=.97-wetness*.48;M.ground.metalness=wetness*.08;
  waterSurfaces.forEach(o=>{o.material.roughness=.09-wetness*.045;o.material.opacity=.55+wetness*.13;o.material.envMapIntensity=1.15+wetness*.9;o.material.normalScale.set(isRaining?.72:.42,isRaining?.72:.42)});
- waterRipples.forEach(o=>{o.phase+=dt;if(isRaining){const k=(o.phase%1.45)/1.45;o.mesh.visible=true;o.mesh.scale.setScalar(.45+k*2.15);o.mesh.material.opacity=(1-k)*.31}else{o.mesh.visible=false;o.mesh.material.opacity=0}});
+ waterRipples.forEach(o=>{o.phase+=dt;if(isRaining){const k=(o.phase%1.45)/1.45;o.mesh.visible=true;o.mesh.scale.setScalar(.45+k*2.15);o.mesh.material.opacity=(1-k)*.31*(isContentInstalled('weather-storm')?1.45:1)}else{o.mesh.visible=false;o.mesh.material.opacity=0}});
  const sheltered=state==='play'&&isIndoors(P.x,P.z,P.y);
  if(!rainSystem)return;
  rainSystem.lines.visible=isRaining&&!sheltered;
@@ -1532,7 +1545,7 @@ function toggleBuiltinContent(item){
   installedContentIds.clear();oldIds.forEach(x=>installedContentIds.add(x));return;
  }
  syncContentWeapons();
- if(rainSystem)rainSystem.lines.material.opacity=(deviceType==='mobile'?.34:.52)*(isContentInstalled('weather-storm')?1.28:1);
+ if(item.id==='weather-storm')rebuildWeatherParticles();
  applyQ();renderBuiltinContent();
  if(item.map){
   $('addonFeedback').textContent=selectedMap===item.map&&wasInstalled?'マップパックを外しました。再読み込みすると残っているマップ、または日替わりマップに切り替わります。':wasInstalled?'マップを切り替えました。再読み込みすると反映されます。':'マップを追加しました。再読み込みすると使用できます。';
@@ -1575,7 +1588,7 @@ addEventListener('keydown',e=>{
   if(state!=='play')return;
   if(e.code==='KeyR')reload();
   if(e.code==='Space'&&onG&&!flying){vy=jumpPower;onG=false}
-  const n=e.code.match(/^Digit([1-5])$/);if(n)setWeapon(WK[Number(n[1])-1]);
+  const n=e.code.match(/^Digit([1-8])$/);if(n)setWeapon(WK[Number(n[1])-1]);
   if(e.code.startsWith('Arrow')||e.code==='Space'||e.code==='ControlLeft'||e.code==='ControlRight')e.preventDefault();
 });
 addEventListener('keyup',e=>k[e.code]=0);
@@ -1762,12 +1775,12 @@ function applyLanguage(){
   const en=S.lang==='en',t=en?{
     b1:'START GAME',b2:'SETTINGS',b3:'CONTROLS',b4:'CODE',modes:'MODE SELECT',m1:'SURVIVAL MODE',m2:'WAVE MODE (10 WAVES)',m3:'FRIEND MATCH',party:'PARTY MODE',back:'BACK',pause:'PAUSE',p1:'RESUME',p2:'SETTINGS',p3:'TITLE',o1:'VIEW RESULT',r1:'RETRY',r2:'TITLE',codeTitle:'ACCESS CODE',codePrompt:'Enter access code',codeSubmit:'UNLOCK',
     sensitivity:'Mouse sensitivity',volume:'Volume',distance:'Render distance',quality:'Graphics quality',effects:'Screen effects',language:'Language',
-    help:'W A S D: Move / Mouse: Look / Left click: Fire\nRight click: Aim / R: Reload / Shift: Sprint / C: Crouch\nSpace: Jump / 1-5: Switch weapon / V: First- or third-person\nGamepad: Left stick move, right stick look, RT fire, LT aim, A jump / Admin fly up, B crouch / Admin fly down, X reload, Y view, LB/RB & D-pad weapons, L3 sprint, R3 admin flight toggle, START pause, D-pad menu\nEsc: Pause / K: Console / Admin F: Toggle flight\nShoot red barrels to make them explode.',
+    help:'W A S D: Move / Mouse: Look / Left click: Fire\nRight click: Aim / R: Reload / Shift: Sprint / C: Crouch\nSpace: Jump / 1-8: Switch weapon / V: First- or third-person\nGamepad: Left stick move, right stick look, RT fire, LT aim, A jump / Admin fly up, B crouch / Admin fly down, X reload, Y view, LB/RB & D-pad weapons, L3 sprint, R3 admin flight toggle, START pause, D-pad menu\nEsc: Pause / K: Console / Admin F: Toggle flight\nShoot red barrels to make them explode.',
     close:'CLOSE',run:'RUN CODE',send:'SEND MESSAGE',list:'COMMAND HELP',startHelp:'TACTICAL FPS — ONLINE CITY ARENA'
   }:{
     b1:'ゲームスタート',b2:'設定',b3:'操作方法',b4:'コード',modes:'モード選択',m1:'通常モード（サバイバル）',m2:'ウェーブモード（10ウェーブ）',m3:'フレンドマッチ',party:'パーティーモード',back:'戻る',pause:'ポーズ',p1:'再開',p2:'設定',p3:'タイトルへ',o1:'結果を見る',r1:'もう一度',r2:'タイトルへ',codeTitle:'ACCESS CODE',codePrompt:'コードを入力してください',codeSubmit:'認証',
     sensitivity:'マウス感度',volume:'音量',distance:'描画距離',quality:'グラフィック品質',effects:'画面エフェクト',language:'言語 / Language',
-    help:'W A S D：移動　／　マウス：視点　／　左クリック：射撃\n右クリック(長押し)：ズーム　／　R：リロード　／　Shift：ダッシュ　／　C：しゃがみ\nSpace：ジャンプ　／　1〜5：武器切替　／　V：一人称・三人称切替\nEsc：ポーズ　／　K：黒い画面　／　管理者F：飛行切替\nゲームパッド：左スティック移動・右スティック視点・RT射撃・LT照準・Aジャンプ（飛行中は上昇）・Bしゃがみ（飛行中は下降）・Xリロード・Y視点切替・LB/RBと十字キーで武器切替・L3ダッシュ・R3で管理者飛行切替・STARTポーズ・十字キー/左スティックでメニュー操作\n赤いタルは撃つと爆発します。',
+    help:'W A S D：移動　／　マウス：視点　／　左クリック：射撃\n右クリック(長押し)：ズーム　／　R：リロード　／　Shift：ダッシュ　／　C：しゃがみ\nSpace：ジャンプ　／　1〜8：武器切替　／　V：一人称・三人称切替\nEsc：ポーズ　／　K：黒い画面　／　管理者F：飛行切替\nゲームパッド：左スティック移動・右スティック視点・RT射撃・LT照準・Aジャンプ（飛行中は上昇）・Bしゃがみ（飛行中は下降）・Xリロード・Y視点切替・LB/RBと十字キーで武器切替・L3ダッシュ・R3で管理者飛行切替・STARTポーズ・十字キー/左スティックでメニュー操作\n赤いタルは撃つと爆発します。',
     close:'閉じる',run:'コード実行',send:'全員にメッセージ送信',list:'コマンド一覧',startHelp:'TACTICAL FPS — ONLINE CITY ARENA'
   };
   const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};
