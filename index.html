@@ -384,24 +384,53 @@ if(typeof window.THREE==='undefined'){
  throw new Error('NEON DISTRICT requires Three.js');
 }
 const T=THREE,rnd=(a,b)=>a+Math.random()*(b-a);
-let S={sens:1,vol:.5,q:2,fx:true,dist:1,best:0,lang:'ja'};try{Object.assign(S,JSON.parse(localStorage.getItem('nd_set')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('nd_set',JSON.stringify(S))}catch(e){}};
-let playerId='';try{playerId=String(localStorage.getItem('nd_player_id')||'')}catch(e){}
-let deviceType='';try{deviceType=String(localStorage.getItem('nd_device')||'')}catch(e){}
+/* ---------- versioned, recoverable local data ---------- */
+const NDStore=(()=>{
+ const backupKeys=new Set(['nd_set','nd_player_id','nd_builtin_content_v1','nd_selected_map','nd_additional_content_unlocked','nd_console_unlocked','nd_friend_unlocked']);
+ const warnings=window.__ndStorageWarnings||(window.__ndStorageWarnings=[]);
+ const note=(action,key,error)=>{warnings.push({action,key,error:String(error&&error.message||error||'storage error').slice(0,260),time:Date.now()});if(warnings.length>24)warnings.shift()};
+ function getItem(key){try{return window.localStorage.getItem(key)}catch(error){note('read',key,error);return null}}
+ function setItem(key,value,makeBackup=true){
+  const text=String(value);let previous=null;
+  try{previous=window.localStorage.getItem(key);window.localStorage.setItem(key,text)}catch(error){note('write',key,error);return false}
+  if(makeBackup&&backupKeys.has(key)&&previous!==null&&previous!==text){try{window.localStorage.setItem('nd_backup_'+key,previous)}catch(error){note('backup',key,error)}}
+  return true;
+ }
+ function removeItem(key){try{window.localStorage.removeItem(key);return true}catch(error){note('remove',key,error);return false}}
+ function readJSON(key,fallback,validate=()=>true){
+  const parse=raw=>{if(raw===null)return null;try{const value=JSON.parse(raw);return validate(value)?value:null}catch(e){return null}};
+  const active=getItem(key),value=parse(active);if(value!==null)return value;
+  if(active!==null)note('invalid-data',key,'保存データが破損または形式不正です。バックアップを確認します。');
+  const backup=getItem('nd_backup_'+key),restored=parse(backup);
+  if(restored!==null){note('recovery',key,'バックアップからデータを復旧しました。');setItem(key,backup,false);return restored}
+  return fallback;
+ }
+ function seedBackups(){for(const key of backupKeys){const current=getItem(key),backup=getItem('nd_backup_'+key);if(current!==null&&backup===null)setItem('nd_backup_'+key,current,false)}}
+ return {getItem,setItem,removeItem,readJSON,seedBackups};
+})();
+NDStore.seedBackups();
+const storageSchema=Number(NDStore.getItem('nd_data_schema')||0);
+if(!Number.isFinite(storageSchema)||storageSchema<2)NDStore.setItem('nd_data_schema','2',false);
+const clampNumber=(value,fallback,min,max)=>{const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback};
+const storedSettings=NDStore.readJSON('nd_set',{},v=>!!v&&typeof v==='object'&&!Array.isArray(v));
+let S={
+ sens:clampNumber(storedSettings.sens,1,.1,5),
+ vol:clampNumber(storedSettings.vol,.5,0,1),
+ q:Math.round(clampNumber(storedSettings.q,2,0,3)),
+ fx:typeof storedSettings.fx==='boolean'?storedSettings.fx:true,
+ dist:clampNumber(storedSettings.dist,1,.5,2),
+ best:Math.round(clampNumber(storedSettings.best,0,0,999999999)),
+ lang:storedSettings.lang==='en'?'en':'ja'
+};
+const save=()=>NDStore.setItem('nd_set',JSON.stringify(S));
+let playerId=Array.from(String(NDStore.getItem('nd_player_id')||'').normalize('NFC').trim()).slice(0,16).join('');
+let deviceType=NDStore.getItem('nd_device')||'';
 if(deviceType!=='pc'&&deviceType!=='mobile'){
- const ua=navigator.userAgent||'';const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(ua));
- deviceType=mobileUA?'mobile':'pc';try{localStorage.setItem('nd_device',deviceType)}catch(e){}
+ const ua=navigator.userAgent||'',mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(ua));
+ deviceType=mobileUA?'mobile':'pc';NDStore.setItem('nd_device',deviceType);
 }
-try{if(localStorage.getItem('nd_graphics_boost_v1')!=='1'){if(deviceType==='pc')S.q=3;else if(deviceType==='mobile')S.q=Math.min(2,S.q);localStorage.setItem('nd_graphics_boost_v1','1');save()}}catch(e){}
-try{if(localStorage.getItem('nd_graphics_boost_v2')!=='1'){if(deviceType==='pc')S.q=3;else if(deviceType==='mobile')S.q=2;localStorage.setItem('nd_graphics_boost_v2','1');save()}}catch(e){}
-try{if(localStorage.getItem('nd_graphics_boost_v3')!=='1'){S.q=deviceType==='mobile'?2:3;localStorage.setItem('nd_graphics_boost_v3','1');save()}}catch(e){}
-try{if(localStorage.getItem('nd_graphics_max_v5')!=='1'){
- S.q=deviceType==='mobile'?2:3;
- localStorage.setItem('nd_graphics_max_v5','1');
- save();
-}}catch(e){S.q=deviceType==='mobile'?1:2;}
-try{if(localStorage.getItem('nd_performance_profile_v1')!=='1'){S.q=deviceType==='mobile'?1:2;localStorage.setItem('nd_performance_profile_v1','1');save()}}catch(e){S.q=deviceType==='mobile'?1:2}
-let friendUnlocked=false;try{friendUnlocked=localStorage.getItem('nd_friend_unlocked')==='1'}catch(e){}
+if(deviceType==='mobile'&&S.q>2)S.q=2;
+let friendUnlocked=NDStore.getItem('nd_friend_unlocked')==='1';
 /* ---------- renderer ---------- */
 let R;
 try{
@@ -427,9 +456,9 @@ const QS=[{sh:0,pc:.18,far:130,fx:0,pr:.78,lamp:0},{sh:512,pc:.48,far:190,fx:1,p
 const lamps=[];
 const nightLights=[],nightWindows=[],nightBulbs=[],waterSurfaces=[],waterRipples=[];
 let isRaining=false,rainSystem=null,weatherDelay=48,rainRemaining=0,wetness=0;
-const installedContentIds=(()=>{try{const v=JSON.parse(localStorage.getItem('nd_builtin_content_v1')||'[]');return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'):[])}catch(e){return new Set()}})();
+const installedContentIds=(()=>{const v=NDStore.readJSON('nd_builtin_content_v1',[],Array.isArray);return new Set(v.filter(x=>typeof x==='string'&&x.length<=64).slice(0,32))})();
 function isContentInstalled(id){return installedContentIds.has(id)}
-const activeMap=(()=>{try{const pinned=localStorage.getItem('nd_selected_map');if(pinned==='harbor'&&installedContentIds.has('map-harbor'))return 'harbor';if(pinned==='metro'&&installedContentIds.has('map-neon'))return 'metro'}catch(e){}const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const key=parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>p.value).join('');let h=2166136261;for(const ch of key+'NEON-DISTRICT-MAP-ROTATION')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)&1?'harbor':'metro'})();
+const activeMap=(()=>{try{const pinned=NDStore.getItem('nd_selected_map');if(pinned==='harbor'&&installedContentIds.has('map-harbor'))return 'harbor';if(pinned==='metro'&&installedContentIds.has('map-neon'))return 'metro'}catch(e){}const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const key=parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>p.value).join('');let h=2166136261;for(const ch of key+'NEON-DISTRICT-MAP-ROTATION')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)&1?'harbor':'metro'})();
 function renderPixelRatio(){return Math.max(.5,Math.min(QS[S.q].pr,deviceType==='mobile'?1.25:1.85)*Math.max(.55,Math.min(1,dyn||1)))}
 function resizeGameRenderer(){const pixel=renderPixelRatio();R.setPixelRatio(pixel);R.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight));if(composer&&deviceType==='pc'){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight))}}
 function applyQ(){dyn=1;S.q=Math.max(0,Math.min(deviceType==='mobile'?2:3,Number(S.q)||0));R.shadowMap.type=T.PCFSoftShadowMap;const q=QS[S.q],shadowSize=deviceType==='mobile'?Math.min(q.sh,1024):Math.min(q.sh,2048);R.shadowMap.enabled=shadowSize>0;sun.castShadow=shadowSize>0;if(shadowSize){sun.shadow.mapSize.set(shadowSize,shadowSize);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
@@ -499,7 +528,12 @@ const M={
 };
 /* ---------- world ---------- */
 const C=[],W=[],CP=[],barrels=[],breakableMeshes=[],allBreakableMeshes=[],INDOOR_ZONES=[];let H=5,YO=0;
-function bx(x,z,w,d,y0,y1,m,col=true,shadow=true,breakHP=0,breakKind='panel'){const o=new T.Mesh(new T.BoxGeometry(w,y1-y0,d),m);o.position.set(x,(y0+y1)/2,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);
+const BOX_GEOMETRY_CACHE=new Map();
+function sharedBoxGeometry(w,h,d){
+ const a=Math.max(.001,Number(w)||.001),b=Math.max(.001,Number(h)||.001),c=Math.max(.001,Number(d)||.001),key=[a,b,c].map(v=>v.toFixed(3)).join('|');
+ let geo=BOX_GEOMETRY_CACHE.get(key);if(!geo){geo=new T.BoxGeometry(a,b,c);BOX_GEOMETRY_CACHE.set(key,geo)}return geo;
+}
+function bx(x,z,w,d,y0,y1,m,col=true,shadow=true,breakHP=0,breakKind='panel'){const o=new T.Mesh(sharedBoxGeometry(w,y1-y0,d),m);o.position.set(x,(y0+y1)/2,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);
 if(col){const hitbox={x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2,y1:y0,y2:y1,o};C.push(hitbox);if(breakHP>0){o.userData.breakable={hp:breakHP,maxHp:breakHP,kind:breakKind,hitbox,baseMaterial:m};breakableMeshes.push(o);allBreakableMeshes.push(o)}}return o}
 function addBreakableDoor(x,z,w=2.45,h=2.45,kind='security shutter'){const frame=new T.MeshStandardMaterial({color:0x252f38,roughness:.42,metalness:.82});const doorMat=new T.MeshStandardMaterial({color:0x58636c,roughness:.48,metalness:.72});
   // The door occupies an existing doorway opening and is a true collision object.
@@ -545,11 +579,52 @@ function wall(ax,a,b,f,ops,m){
   }
   put(cursor,b,0,H,m);
 }
-function building(x1,z1,x2,z2,n,s,w,e,m,part){INDOOR_ZONES.push({x1:x1+.18,x2:x2-.18,z1:z1+.18,z2:z2-.18,roofY:H+.38});wall('x',x1,x2,z1,n,m);wall('x',x1,x2,z2,s,m);wall('z',z1,z2,x1,w,m);wall('z',z1,z2,x2,e,m);
-const o=bx((x1+x2)/2,(z1+z2)/2,x2-x1+.6,z2-z1+.6,H,H+.4,M.metal,true,false);bx((x1+x2)/2,(z1+z2)/2,x2-x1,z2-z1,-.1,.02,M.conc2,false,false).receiveShadow=true;
-if(part)for(const p of part)wall(p[0],p[1],p[2],p[3],p[4],m);
-for(const[lx,lz]of[[x1+(x2-x1)*.3,(z1+z2)/2],[x1+(x2-x1)*.75,(z1+z2)/2]]){const l=new T.PointLight(0xffe2b0,1,16,1.6);l.position.set(lx,4.4,lz);l.userData.i=1;scene.add(l);lamps.push(l);const b=new T.Mesh(new T.BoxGeometry(1.4,.1,.5),M.lamp);b.position.set(lx,4.9,lz);scene.add(b)}
-const marker=new T.Mesh(new T.BoxGeometry(.12,1.1,.12),M.neon);marker.position.set(x1-.32,.9,z1-.32);scene.add(marker)}
+const BUILDING_DETAIL_BATCHES=new Map(),BUILDING_UNIT_BOX=new T.BoxGeometry(1,1,1),BUILDING_DUMMY=new T.Object3D();
+function queueBuildingDetail(x,y,z,w,h,d,material,casts=false){
+ const key=material.uuid+'|'+(casts?1:0);let batch=BUILDING_DETAIL_BATCHES.get(key);
+ if(!batch){batch={material,casts,items:[]};BUILDING_DETAIL_BATCHES.set(key,batch)}
+ batch.items.push({x,y,z,w,h,d});
+}
+function flushBuildingDetails(){
+ for(const batch of BUILDING_DETAIL_BATCHES.values()){
+  if(!batch.items.length)continue;
+  const mesh=new T.InstancedMesh(BUILDING_UNIT_BOX,batch.material,batch.items.length);
+  mesh.castShadow=batch.casts;mesh.receiveShadow=true;mesh.frustumCulled=false;
+  batch.items.forEach((item,index)=>{BUILDING_DUMMY.position.set(item.x,item.y,item.z);BUILDING_DUMMY.rotation.set(0,0,0);BUILDING_DUMMY.scale.set(item.w,item.h,item.d);BUILDING_DUMMY.updateMatrix();mesh.setMatrixAt(index,BUILDING_DUMMY.matrix)});
+  mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+ }
+ BUILDING_DETAIL_BATCHES.clear();
+}
+function building(x1,z1,x2,z2,n,s,w,e,m,part){
+ INDOOR_ZONES.push({x1:x1+.18,x2:x2-.18,z1:z1+.18,z2:z2-.18,roofY:H+.38});
+ wall('x',x1,x2,z1,n,m);wall('x',x1,x2,z2,s,m);wall('z',z1,z2,x1,w,m);wall('z',z1,z2,x2,e,m);
+ bx((x1+x2)/2,(z1+z2)/2,x2-x1+.6,z2-z1+.6,H,H+.4,M.metal,true,false);
+ bx((x1+x2)/2,(z1+z2)/2,x2-x1,z2-z1,-.1,.02,M.conc2,false,false).receiveShadow=true;
+ if(part)for(const p of part)wall(p[0],p[1],p[2],p[3],p[4],m);
+ const cx=(x1+x2)/2,cz=(z1+z2)/2,ww=x2-x1,dd=z2-z1,base=YO;
+ for(const xx of [x1+.38,x2-.38])for(const zz of [z1+.38,z2-.38]){
+  queueBuildingDetail(xx,base+H/2,zz,.24,H-.12,.24,M.metal,true);
+  queueBuildingDetail(xx,base+.26,zz,.42,.18,.42,M.conc2,false);
+ }
+ const beamY=base+H-.14;
+ queueBuildingDetail(cx,beamY,z1+.22,ww-.45,.17,.22,M.metal,false);
+ queueBuildingDetail(cx,beamY,z2-.22,ww-.45,.17,.22,M.metal,false);
+ queueBuildingDetail(x1+.22,beamY,cz,.22,.17,dd-.45,M.metal,false);
+ queueBuildingDetail(x2-.22,beamY,cz,.22,.17,dd-.45,M.metal,false);
+ for(let i=1;i<=2;i++)queueBuildingDetail(cx,beamY-.08,z1+dd*i/3,ww-.95,.12,.1,M.conc2,false);
+ const lightCount=Math.max(2,Math.floor(ww/5));
+ for(let i=0;i<lightCount;i++){
+  const lx=x1+ww*(i+.5)/lightCount;
+  queueBuildingDetail(lx,base+H-.34,cz,.95,.045,.16,M.lamp,false);
+  queueBuildingDetail(lx,base+H-.41,cz,.55,.025,.2,M.metal,false);
+ }
+ for(const zz of [z1+.16,z2-.16])queueBuildingDetail(cx,base+.16,zz,ww-.7,.22,.09,M.metal,false);
+ for(const xx of [x1+.16,x2-.16])queueBuildingDetail(xx,base+.16,cz,.09,.22,dd-.7,M.metal,false);
+ for(const[lx,lz]of[[x1+ww*.3,cz],[x1+ww*.75,cz]]){
+  const light=new T.PointLight(0xffe2b0,.72,13,1.8);light.position.set(lx,base+H-.55,lz);light.userData.i=.72;scene.add(light);lamps.push(light);
+ }
+ const marker=new T.Mesh(sharedBoxGeometry(.12,1.1,.12),M.neon);marker.position.set(x1-.32,base+.9,z1-.32);scene.add(marker);
+}
 function isIndoors(x,z,y=0){return INDOOR_ZONES.some(zone=>x>zone.x1&&x<zone.x2&&z>zone.z1&&z<zone.z2&&y<zone.roofY-.18)}
 function crate(x,z,s,y0=0,m){bx(x,z,s,s,y0,y0+s,m||M.wood)}
 function container(x,z,rot,m){rot?bx(x,z,2.4,6,0,2.6,m):bx(x,z,6,2.4,0,2.6,m)}
@@ -579,17 +654,17 @@ function facadeWindow(x,y,z,w,h,rot=0){
  const hole=new T.Path();hole.moveTo(-w/2+.04,-h/2+.04);hole.lineTo(-w/2+.04,h/2-.04);hole.lineTo(w/2-.04,h/2-.04);hole.lineTo(w/2-.04,-h/2+.04);hole.lineTo(-w/2+.04,-h/2+.04);shape.holes.push(hole);
  const frame=new T.Mesh(new T.ShapeGeometry(shape),FACADE_FRAME);frame.position.z=.065;frame.castShadow=true;g.add(frame);
  const pane=new T.Mesh(new T.PlaneGeometry(w-.08,h-.08),FACADE_GLASS);pane.position.z=.025;g.add(pane);
- const mullion=new T.Mesh(new T.BoxGeometry(.055,h-.12,.055),FACADE_GLOW);mullion.position.set(0,0,.09);g.add(mullion);
- for(const yy of [-h*.18,h*.2]){const bar=new T.Mesh(new T.BoxGeometry(w-.16,.035,.045),FACADE_FRAME);bar.position.set(0,yy,.085);g.add(bar)}
- for(const xx of [-w*.27,w*.27]){const bar=new T.Mesh(new T.BoxGeometry(.022,h-.18,.04),FACADE_FRAME);bar.position.set(xx,0,.085);g.add(bar)}
- const sill=new T.Mesh(new T.BoxGeometry(w+.3,.13,.26),FACADE_FRAME);sill.position.set(0,-h/2-.13,.12);g.add(sill);
- const head=new T.Mesh(new T.BoxGeometry(w+.22,.075,.19),FACADE_FRAME);head.position.set(0,h/2+.09,.105);g.add(head);
+ const mullion=new T.Mesh(sharedBoxGeometry(.055,h-.12,.055),FACADE_GLOW);mullion.position.set(0,0,.09);g.add(mullion);
+ for(const yy of [-h*.18,h*.2]){const bar=new T.Mesh(sharedBoxGeometry(w-.16,.035,.045),FACADE_FRAME);bar.position.set(0,yy,.085);g.add(bar)}
+ for(const xx of [-w*.27,w*.27]){const bar=new T.Mesh(sharedBoxGeometry(.022,h-.18,.04),FACADE_FRAME);bar.position.set(xx,0,.085);g.add(bar)}
+ const sill=new T.Mesh(sharedBoxGeometry(w+.3,.13,.26),FACADE_FRAME);sill.position.set(0,-h/2-.13,.12);g.add(sill);
+ const head=new T.Mesh(sharedBoxGeometry(w+.22,.075,.19),FACADE_FRAME);head.position.set(0,h/2+.09,.105);g.add(head);
  scene.add(g);return g;
 }
 function facadeDetail(cx,cz,w,d,h=5,color=0x39e6ff){
  const edge=FACADE_FRAME,trim=FACADE_TRIM,dark=FACADE_DARK,concrete=FACADE_CONCRETE;
  const accent=new T.MeshPhysicalMaterial({color,emissive:color,emissiveIntensity:.38,roughness:.34,metalness:.42,clearcoat:.3,clearcoatRoughness:.24});
- const addBox=(x,y,z,a,b,c,mat,shadow=true)=>{const o=new T.Mesh(new T.BoxGeometry(a,b,c),mat);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o};
+ const addBox=(x,y,z,a,b,c,mat,shadow=true)=>{const o=new T.Mesh(sharedBoxGeometry(a,b,c),mat);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o};
  // Raised base and continuous corner columns give the building a solid architectural silhouette.
  addBox(cx,.2,cz,w+.55,.4,d+.55,dark,false);
  for(const [x,z] of [[cx-w/2,cz-d/2],[cx+w/2,cz-d/2],[cx-w/2,cz+d/2],[cx+w/2,cz+d/2]]){
@@ -802,7 +877,7 @@ function premiumVisualUpgrade(){
  const edge=new T.MeshPhysicalMaterial({color:0x263541,map:M.conc.map,bumpMap:M.conc.bumpMap,bumpScale:.06,roughness:.62,metalness:.24,clearcoat:.12,clearcoatRoughness:.55,envMapIntensity:1.05});
  const shell=new T.MeshPhysicalMaterial({color:0x1c2e3a,map:M.conc.map,bumpMap:M.conc.bumpMap,bumpScale:.085,roughness:.55,metalness:.3,clearcoat:.24,clearcoatRoughness:.28,envMapIntensity:1.2});
  const glowM=new T.MeshStandardMaterial({color:0x39e6ff,emissive:0x1aaacb,emissiveIntensity:.8,roughness:.22,metalness:.5});
- const addBox=(x,y,z,w,h,d,mat,shadow=true)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o};
+ const addBox=(x,y,z,w,h,d,mat,shadow=true)=>{const o=new T.Mesh(sharedBoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o};
  // High-detail road paint, access covers, drainage grates and puddles.
  const paint=new T.MeshStandardMaterial({color:0xe8e5d7,roughness:.83,metalness:.02});
  const drain=new T.MeshStandardMaterial({color:0x11191e,roughness:.7,metalness:.65});
@@ -1101,7 +1176,7 @@ function buildMetroLayout(){
  building(-46,-13,-30,7,[[-42,-39,'w'],[-36,-33,'w']],[[-41,-38,'d'],[-34,-31,'w']],[[-6,-3,'w']],[[-5,-2,'d']],M.conc2);
  building(25,-45,45,-32,[[29,32,'w'],[37,40,'w']],[[30,33,'d'],[38,41,'w']], [[-42,-39,'w']],[[-41,-38,'d']],M.conc);
  building(-12,36,13,47,[[-8,-5,'w'],[2,5,'w']],[[-7,-4,'d'],[3,6,'w']],[[39,42,'w']],[[40,43,'d']],M.conc2);
- facadeDetail(-29,-28,26,20,5,0xff4655);facadeDetail(31,25,26,22,5,0x39e6ff);facadeDetail(-33,26,18,16,5,0xffb02e);facadeDetail(-38,-3,16,20,5,0x39e6ff);facadeDetail(35,-38,20,13,5,0xffb02e);facadeDetail(.5,41.5,25,11,5,0xb26bff);
+ facadeDetail(-29,-28,26,20,5,0xff4655);facadeDetail(31,25,26,22,5,0x39e6ff);facadeDetail(-33,26,18,16,5,0xffb02e);facadeDetail(-38,-3,16,20,5,0x39e6ff);facadeDetail(35,-38,20,13,5,0xffb02e);facadeDetail(.5,41.5,25,11,5,0xb26bff);flushBuildingDetails();
  addBreakableDoor(-33,-17.72,2.45,2.48,'storefront shutter');addBreakableDoor(27,36.28,2.25,2.48,'reinforced entrance');addBreakableDoor(-32.5,34.28,2.35,2.48,'service door');addBreakableDoor(-39.5,7.28,2.35,2.48,'warehouse shutter');addBreakableDoor(-5.5,47.28,2.35,2.48,'service shutter');
  container(-12,-22,0,M.red);container(-12,-28,1,M.blue);container(14,-24,0,M.orange);container(22,-8,1,M.blue);container(-20,10,0,M.orange);container(12,22,1,M.red);container(34,-30,0,M.red);container(-34,-6,1,M.blue);
  for(const[x,z]of[[-8,-8],[8,8],[-8,8],[8,-8],[-15,-6],[16,6],[0,-18],[0,20],[28,2],[-28,2],[-6,34],[6,-34]]){crate(x,z,1.4);if(Math.random()<.6)crate(x+1.5,z+.2,1.1);if(Math.random()<.4)crate(x+.2,z,1,1.4,M.metal)}
@@ -1135,7 +1210,7 @@ function buildHarborLayout(){
  building(-47,-12,-29,9,[[-43,-40,'w'],[-35,-32,'w']],[[-41,-38,'d'],[-32,-29,'w']], [[-8,-5,'w']],[[-7,-4,'d']],M.conc2);
  building(25,-45,47,-29,[[29,32,'w'],[38,41,'w']],[[30,33,'d'],[39,42,'w']], [[-42,-39,'w']],[[-40,-37,'d']],industrial);
  building(-15,35,15,49,[[-11,-8,'w'],[-2,1,'w'],[7,10,'w']],[[-10,-7,'d'],[4,7,'w']],[[38,41,'w']],[[40,43,'d']],M.conc2);
- facadeDetail(-30,-28,32,26,5,0xffb02e);facadeDetail(30,26.5,32,29,5,0x39e6ff);facadeDetail(-33.5,30.5,23,25,5,0xff4655);facadeDetail(-38,-1.5,18,21,5,0xffb02e);facadeDetail(36,-37,22,16,5,0x39e6ff);facadeDetail(0,42,30,14,5,0xb26bff);
+ facadeDetail(-30,-28,32,26,5,0xffb02e);facadeDetail(30,26.5,32,29,5,0x39e6ff);facadeDetail(-33.5,30.5,23,25,5,0xff4655);facadeDetail(-38,-1.5,18,21,5,0xffb02e);facadeDetail(36,-37,22,16,5,0x39e6ff);facadeDetail(0,42,30,14,5,0xb26bff);flushBuildingDetails();
  addBreakableDoor(-30,-14.72,2.55,2.48,'warehouse shutter');addBreakableDoor(30,41.28,2.4,2.48,'loading bay shutter');addBreakableDoor(-34,43.28,2.35,2.48,'service door');addBreakableDoor(-38,9.28,2.4,2.48,'factory shutter');addBreakableDoor(36,-28.72,2.45,2.48,'cargo bay shutter');addBreakableDoor(0,49.28,2.45,2.48,'terminal shutter');
  container(-17,-23,0,M.orange);container(-17,-30,1,M.blue);container(14,-22,0,M.red);container(22,-5,1,M.blue);container(-20,13,0,M.orange);container(12,24,1,M.red);container(36,-24,0,M.blue);container(-39,-5,1,M.orange);
  for(const[x,z]of[[-10,-10],[9,9],[-8,19],[9,-20],[-27,-4],[26,4],[-4,34],[5,-34]]){crate(x,z,1.5);crate(x+1.4,z+.2,1.1,0,M.wood)}
@@ -1516,7 +1591,7 @@ const scrs=['idSetup','title','newsScreen','modes','partySetup','partyLobby','ct
 function updateDeviceUI(){document.body.classList.toggle('device-mobile',deviceType==='mobile');const visible=deviceType==='mobile'&&state==='play';$('touchControls').classList.toggle('visible',visible);$('deviceSelect').value=deviceType||'pc';if(mode===3){$('touchButtons').style.display='none'}else{$('touchButtons').style.display='grid'}}
 function show(id){scrs.forEach(s=>$(s).classList.toggle('on',s==id));$('hud').style.display=id?'none':'block';$('viewToggleWrap').style.display=state==='play'&&!id?'flex':'none';if(!id)$('hud').style.display='block';if(id==='modes')updateFriendModeButton();const ml=$('mapRotationLabel');if(ml)ml.textContent=activeMap==='harbor'?'本日のマップ：工業港湾地区':'本日のマップ：ネオンシティ';updateDeviceUI()}
 function lock(){if(deviceType==='mobile'){fb=true;locked=true;return}if(fb){locked=true;return}if(!R.domElement.requestPointerLock){fb=true;locked=true;msg('矢印キーで視点移動');return}try{const pr=R.domElement.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){fb=true;locked=true}}
-function start(m,fromParty=false){if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;if(m===3){let seed=0;for(const ch of String(playerId||'PLAYER'))seed=(seed*31+ch.charCodeAt(0))|0;const a=((seed>>>0)/4294967296)*Math.PI*2,r=4.5+((seed>>>8)%35)/10;P.set(Math.cos(a)*r,0,-4+Math.sin(a)*r)}else P.set(0,0,-4);yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';resetBuildingParts();gbuild();resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(e=>{scene.remove(e.g);e.mats.forEach(x=>x.dispose())});enemies.length=0;rocketProjectiles.forEach(o=>scene.remove(o.g));rocketProjectiles.length=0;
+function start(m,fromParty=false){if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;if(m===3){let seed=0;for(const ch of String(playerId||'PLAYER'))seed=(seed*31+ch.charCodeAt(0))|0;const a=((seed>>>0)/4294967296)*Math.PI*2,r=4.5+((seed>>>8)%35)/10;P.set(Math.cos(a)*r,0,-4+Math.sin(a)*r)}else P.set(0,0,-4);yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';clearDeveloperObjects();resetBuildingParts();gbuild();resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(e=>{scene.remove(e.g);e.mats.forEach(x=>x.dispose())});enemies.length=0;rocketProjectiles.forEach(o=>scene.remove(o.g));rocketProjectiles.length=0;
 barrels.forEach(b=>{if(b.dead){b.dead=0;b.o.visible=true;b.c.y1=0;b.c.y2=1.1}b.hp=30});syncJapanTimeTheme(true);resetParticles();SMP.forEach(o=>{o.l=0;o.s.visible=false});
 cur='';setWeapon('rifle');$('hurt').style.opacity=0;state='play';fb=deviceType==='mobile';locked=fb;show(null);updateDeviceUI();
   const friend=m===3,party=m===4;viewMode='first';updateViewMode();updatePartyChatHeader();flying=false;$('flightIndicator').classList.remove('visible');$('friendChat').classList.toggle('visible',friend||party);$('friendChatHead').firstElementChild.textContent=party?'PARTY MATCH // CHAT':'FRIEND MATCH // CHAT';$('cross').style.display=friend?'none':'block';$('inv').style.display=friend?'none':'flex';$('br').style.display=friend?'none':'block';$('rl').style.display=friend?'none':'block';$('scope').style.display='none';VM.visible=!friend&&viewMode==='first';if(localAvatar)localAvatar.g.visible=viewMode==='third';
@@ -1531,11 +1606,12 @@ function pause(){if(state!='play')return;clearIn();state='pause';$('friendChat')
 function resume(){state='play';show(null);$('friendChat').classList.toggle('visible',mode===3||mode===4);lock()}
 const on=(i,f)=>{const el=$(i);if(el)el.addEventListener('click',f)};
 let additionalContentUnlocked=false,addonFilter='all';
-try{additionalContentUnlocked=localStorage.getItem('nd_additional_content_unlocked')==='1'}catch(e){}
+try{additionalContentUnlocked=NDStore.getItem('nd_additional_content_unlocked')==='1'}catch(e){}
 function updateAdditionalContentButton(){const b=$('additionalContentButton');if(b)b.style.display=additionalContentUnlocked?'block':'none'}
 function persistInstalledContent(){
- try{localStorage.setItem('nd_builtin_content_v1',JSON.stringify([...installedContentIds]));return true}
- catch(e){$('addonFeedback').textContent='保存領域が不足しています。ブラウザーの空き容量を確認してください。';return false}
+ const ok=NDStore.setItem('nd_builtin_content_v1',JSON.stringify([...installedContentIds]));
+ if(!ok){$('addonFeedback').textContent='保存できませんでした。ブラウザーの保存領域やプライバシー設定を確認してください。';return false}
+ return true;
 }
 function syncContentWeapons(){
  ownedWeapons.clear();baseWeapons.forEach(w=>ownedWeapons.add(w));
@@ -1548,7 +1624,7 @@ function renderBuiltinContent(){
  const visible=BUILTIN_CONTENT.filter(item=>addonFilter==='all'||item.category===addonFilter);
  const count=BUILTIN_CONTENT.filter(item=>isContentInstalled(item.id)).length;
  $('addonCount').textContent=count+' / '+BUILTIN_CONTENT.length+' INSTALLED';
- let selectedMap='';try{selectedMap=localStorage.getItem('nd_selected_map')||''}catch(e){}
+ let selectedMap='';try{selectedMap=NDStore.getItem('nd_selected_map')||''}catch(e){}
  visible.forEach(item=>{
   const installed=isContentInstalled(item.id),card=document.createElement('article');
   card.className='addon-card'+(installed?' installed':'');
@@ -1567,23 +1643,23 @@ function renderBuiltinContent(){
   button.addEventListener('click',()=>toggleBuiltinContent(item));
   action.appendChild(button);card.appendChild(action);grid.appendChild(card);
  });
- const apply=$('addonApplyMap'),pending=(()=>{try{return localStorage.getItem('nd_map_reload_pending')==='1'}catch(e){return false}})();
+ const apply=$('addonApplyMap'),pending=(()=>{try{return NDStore.getItem('nd_map_reload_pending')==='1'}catch(e){return false}})();
  apply.style.display=pending?'block':'none';
  apply.textContent=selectedMap==='harbor'?'工業港湾マップを読み込む':selectedMap==='metro'?'ネオンシティを読み込む':'マップ設定を更新する';
 }
 function toggleBuiltinContent(item){
  const oldIds=new Set(installedContentIds),wasInstalled=isContentInstalled(item.id);
- let selectedMap='';try{selectedMap=localStorage.getItem('nd_selected_map')||''}catch(e){}
+ let selectedMap='';try{selectedMap=NDStore.getItem('nd_selected_map')||''}catch(e){}
  if(item.map){
   if(!wasInstalled){
    installedContentIds.add(item.id);
-   try{localStorage.setItem('nd_selected_map',item.map);localStorage.setItem('nd_map_reload_pending','1')}catch(e){}
+   try{NDStore.setItem('nd_selected_map',item.map);NDStore.setItem('nd_map_reload_pending','1')}catch(e){}
   }else if(selectedMap!==item.map){
-   try{localStorage.setItem('nd_selected_map',item.map);localStorage.setItem('nd_map_reload_pending','1')}catch(e){}
+   try{NDStore.setItem('nd_selected_map',item.map);NDStore.setItem('nd_map_reload_pending','1')}catch(e){}
   }else{
    installedContentIds.delete(item.id);
    const other=BUILTIN_CONTENT.find(x=>x.map&&x.map!==item.map&&installedContentIds.has(x.id));
-   try{if(other)localStorage.setItem('nd_selected_map',other.map);else localStorage.removeItem('nd_selected_map');localStorage.setItem('nd_map_reload_pending','1')}catch(e){}
+   try{if(other)NDStore.setItem('nd_selected_map',other.map);else NDStore.removeItem('nd_selected_map');NDStore.setItem('nd_map_reload_pending','1')}catch(e){}
   }
  }else if(wasInstalled)installedContentIds.delete(item.id);
  else installedContentIds.add(item.id);
@@ -1610,13 +1686,13 @@ document.querySelectorAll('[data-addon-filter]').forEach(button=>button.addEvent
  renderBuiltinContent();
 }));
 on('additionalContentButton',openAdditionalContent);on('addonBack',()=>show('title'));
-on('addonApplyMap',()=>{try{localStorage.removeItem('nd_map_reload_pending')}catch(e){}location.reload()});
+on('addonApplyMap',()=>{try{NDStore.removeItem('nd_map_reload_pending')}catch(e){}location.reload()});
 on('b1',()=>{ac();show('modes')});on('newsButton',()=>{back='title';show('newsScreen')});on('newsBack',()=>show('title'));on('b2',()=>{back='title';show('set')});on('b3',()=>{back='title';show('ctrl')});
 on('m1',()=>start(1));on('m2',()=>start(2));on('partyModeButton',()=>openPartySetup());document.querySelectorAll('.bk').forEach(b=>b.onclick=()=>show(back=='pause'?'pause':'title'));
 on('p1',resume);on('p2',()=>{back='pause';show('set')});on('p3',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});on('o1',()=>showRes(false));on('r1',()=>{if(mode===4&&partyIsHost)startPartyMatch();else if(mode===4&&partyConn&&partyConn.open){state='title';if(localAvatar)localAvatar.g.visible=false;partySetLobbyStatus('ホストの開始を待っています。');show('partyLobby')}else start(mode,true)});on('r2',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});
 function syncUI(){$('s1').value=S.sens*10;$('s2').value=S.vol*100;$('s3').value=S.dist*100;$('s4').value=S.q;$('s5').checked=S.fx;$('playerIdSetting').value=playerId;$('deviceSelect').value=deviceType||'pc'}
 $('s1').oninput=e=>{S.sens=e.target.value/10;save()};$('s2').oninput=e=>{S.vol=e.target.value/100;save()};$('s3').oninput=e=>{S.dist=e.target.value/100;save();applyQ()};
-$('s4').onchange=e=>{S.q=Math.min(+e.target.value,deviceType==='mobile'?2:3);save();applyQ();syncUI()};$('s5').onchange=e=>{S.fx=e.target.checked;save();applyQ()};$('deviceSelect').onchange=e=>{deviceType=e.target.value==='mobile'?'mobile':'pc';try{localStorage.setItem('nd_device',deviceType)}catch(err){}if(deviceType==='mobile'&&S.q>2)S.q=2;if(deviceType==='pc'&&S.q<1)S.q=1;fb=deviceType==='mobile';locked=fb;save();applyQ();updateDeviceUI();syncUI();applyLanguage()};
+$('s4').onchange=e=>{S.q=Math.min(+e.target.value,deviceType==='mobile'?2:3);save();applyQ();syncUI()};$('s5').onchange=e=>{S.fx=e.target.checked;save();applyQ()};$('deviceSelect').onchange=e=>{deviceType=e.target.value==='mobile'?'mobile':'pc';try{NDStore.setItem('nd_device',deviceType)}catch(err){}if(deviceType==='mobile'&&S.q>2)S.q=2;if(deviceType==='pc'&&S.q<1)S.q=1;fb=deviceType==='mobile';locked=fb;save();applyQ();updateDeviceUI();syncUI();applyLanguage()};
 document.addEventListener('pointerlockchange',()=>{locked=fb||document.pointerLockElement==R.domElement;if(locked)lr=0;if(!locked&&state==='play'&&!consoleVisible&&mode!==3&&mode!==4)pause()});
 document.addEventListener('pointerlockerror',()=>{if(lr++<1){setTimeout(()=>{if(state=='play')lock()},1100)}else{fb=true;locked=true;msg('矢印キーで視点移動（Escでポーズ）')}});
 function clearIn(){for(const c in k)k[c]=0;mouseFiring=mouseZoom=touchFiring=touchZoom=false;firing=false;zoom=false;gamepadInput.fire=gamepadInput.aim=false}
@@ -1627,7 +1703,6 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&state==='play'){pause();e.preventDefault();return}
   if(e.target&&e.target.closest&&e.target.closest('#friendChat'))return;
   if(e.code==='KeyP'&&!typing){toggleConsole();e.preventDefault();return}
-  if(e.code==='KeyK'&&!typing){toggleConsole();e.preventDefault();return}
   if(typing||consoleVisible)return;
   if(e.code==='KeyV'&&state==='play'){toggleViewMode();e.preventDefault();return}
   if(e.code==='KeyF'&&state==='play'&&consoleUnlocked){flying=!flying;vy=0;onG=false;$('flightIndicator').classList.toggle('visible',flying);msg(flying?'FLIGHT MODE ON':'FLIGHT MODE OFF');e.preventDefault();return}
@@ -1862,7 +1937,7 @@ function updateInventory(){
 }
 /* ---------- movable developer console + safe command parser ---------- */
 let consoleUnlocked=false,consoleVisible=false;
-try{consoleUnlocked=localStorage.getItem('nd_console_unlocked')==='1'}catch(e){}
+try{consoleUnlocked=NDStore.getItem('nd_console_unlocked')==='1'}catch(e){}
 function consoleLog(text,type='info'){
   const status=$('commandStatus');if(!status)return;status.textContent=String(text||'');status.style.color=type==='err'?'#ff7c86':type==='ok'?'#7dfff0':'#a6bbc6';
 }
@@ -1871,25 +1946,34 @@ function closeConsole(){if(!consoleVisible)return;consoleVisible=false;$('consol
 function toggleConsole(){if(!consoleUnlocked)return;if(consoleVisible)closeConsole();else openConsole()}
 function weaponFromJa(name){const n=name.toLowerCase();if(/ロケラン|ロケット|rocket/.test(n))return'rocket';if(/ショットガン|散弾銃|shotgun/.test(n))return'shotgun';if(/スナイパー|狙撃銃|sniper/.test(n))return'sniper';if(/サブマシンガン|smg/.test(n))return'smg';if(/ライフル|ar|rifle/.test(n))return'rifle';return null}
 function grantWeapon(w){if(!WD[w])return false;ownedWeapons.add(w);if(!wst[w])wst[w]={m:WD[w].mag,r:WD[w].res};else{wst[w].m=WD[w].mag;wst[w].r=WD[w].res}updateInventory();return true}
-const devObjectIds=new Set();
+const devObjectIds=new Set(),devObjectMeshes=new Map();
+function boxGeometryIsShared(geometry){for(const cached of BOX_GEOMETRY_CACHE.values())if(cached===geometry)return true;return false}
+function clearDeveloperObjects(){
+ for(const [id,root] of devObjectMeshes){
+  scene.remove(root);for(let i=C.length-1;i>=0;i--)if(C[i].o===root)C.splice(i,1);
+  root.traverse(child=>{if(child.geometry&&!boxGeometryIsShared(child.geometry))child.geometry.dispose()});
+  (root.userData.devOwnedMaterials||[]).forEach(material=>{try{material.dispose()}catch(e){}});
+ }
+ devObjectMeshes.clear();devObjectIds.clear();
+}
 function spawnDevObject(packet){
  if(!packet||!packet.id||devObjectIds.has(packet.id)||!['crate','barrier','lamp','barrel'].includes(packet.kind))return false;
  const x=Math.max(-48,Math.min(48,Number(packet.x)||0)),z=Math.max(-48,Math.min(48,Number(packet.z)||0));
  let o,mat;
  if(packet.kind==='crate'){
-  mat=new T.MeshStandardMaterial({color:0x76563a,roughness:.92});o=new T.Mesh(new T.BoxGeometry(1.25,1.25,1.25),mat);o.position.set(x,.625,z);
-  const band=new T.Mesh(new T.BoxGeometry(1.29,.12,1.29),new T.MeshStandardMaterial({color:0x343e45,metalness:.72,roughness:.4}));band.position.y=.625;o.add(band);
+  mat=new T.MeshStandardMaterial({color:0x76563a,roughness:.92});o=new T.Mesh(sharedBoxGeometry(1.25,1.25,1.25),mat);o.position.set(x,.625,z);
+  const bandMat=new T.MeshStandardMaterial({color:0x343e45,metalness:.72,roughness:.4}),band=new T.Mesh(sharedBoxGeometry(1.29,.12,1.29),bandMat);band.position.y=.625;o.add(band);o.userData.devOwnedMaterials=[mat,bandMat];
  }else if(packet.kind==='barrier'){
-  mat=new T.MeshStandardMaterial({color:0x687984,roughness:.76,metalness:.24});o=new T.Mesh(new T.BoxGeometry(2.8,1.4,.32),mat);o.position.set(x,.7,z);
-  const stripe=new T.Mesh(new T.BoxGeometry(2.82,.16,.34),new T.MeshStandardMaterial({color:0xffc04a}));stripe.position.y=.25;o.add(stripe);
+  mat=new T.MeshStandardMaterial({color:0x687984,roughness:.76,metalness:.24});o=new T.Mesh(sharedBoxGeometry(2.8,1.4,.32),mat);o.position.set(x,.7,z);
+  const stripeMat=new T.MeshStandardMaterial({color:0xffc04a}),stripe=new T.Mesh(sharedBoxGeometry(2.82,.16,.34),stripeMat);stripe.position.y=.25;o.add(stripe);o.userData.devOwnedMaterials=[mat,stripeMat];
  }else if(packet.kind==='barrel'){
   o=new T.Mesh(new T.CylinderGeometry(.42,.42,1.1,20),M.barrel);o.position.set(x,.55,z);
  }else{
   mat=new T.MeshStandardMaterial({color:0x203744,metalness:.82,roughness:.25});o=new T.Mesh(new T.CylinderGeometry(.12,.18,2.7,12),mat);o.position.set(x,1.35,z);
   const bulb=new T.PointLight(0x7dfff0,2.4,13,1.8);bulb.position.y=1.35;o.add(bulb);
-  const head=new T.Mesh(new T.SphereGeometry(.18,14,10),new T.MeshStandardMaterial({color:0x7dfff0,emissive:0x39e6ff,emissiveIntensity:1.4}));head.position.y=1.35;o.add(head);
+  const headMat=new T.MeshStandardMaterial({color:0x7dfff0,emissive:0x39e6ff,emissiveIntensity:1.4}),head=new T.Mesh(new T.SphereGeometry(.18,14,10),headMat);head.position.y=1.35;o.add(head);o.userData.devOwnedMaterials=[mat,headMat];
  }
- o.castShadow=true;o.receiveShadow=true;o.userData.devObjectId=packet.id;scene.add(o);
+ o.castShadow=true;o.receiveShadow=true;o.userData.devObjectId=packet.id;scene.add(o);devObjectMeshes.set(packet.id,o);
  if(packet.kind!=='lamp'){
   const w=packet.kind==='barrier'?1.4:packet.kind==='crate'?.625:.42,d=packet.kind==='barrier'?.16:packet.kind==='crate'?.625:.42,h=packet.kind==='barrier'?1.4:packet.kind==='crate'?1.25:1.1;
   C.push({x1:x-w,x2:x+w,z1:z-d,z2:z+d,y1:0,y2:h,o});
@@ -1993,7 +2077,7 @@ function updateFriendModeButton(){
   b.textContent=friendUnlocked?(S.lang==='en'?'FRIEND MATCH':'フレンドマッチ'):(S.lang==='en'?'🔒 FRIEND MATCH — LOCKED':'🔒 フレンドマッチ（ロック中）');
 }
 
-function applyFriendUnlocked(value){friendUnlocked=!!value;try{if(friendUnlocked)localStorage.setItem('nd_friend_unlocked','1');else localStorage.removeItem('nd_friend_unlocked')}catch(e){}updateFriendModeButton()}
+function applyFriendUnlocked(value){friendUnlocked=!!value;try{if(friendUnlocked)NDStore.setItem('nd_friend_unlocked','1');else NDStore.removeItem('nd_friend_unlocked')}catch(e){}updateFriendModeButton()}
 
 function updatePeerStatus(){
   const count=roomRole==='host'?[...hostConnections.values()].filter(c=>c&&c.open).length:((hostConn&&hostConn.open)?1:0)+[...meshConnections.values()].filter(c=>c&&c.open).length;
@@ -2254,7 +2338,7 @@ function normalizePlayerId(value){return Array.from(String(value||'').normalize(
 function savePlayerId(value,initial=false){
   const status=$(initial?'idSetupStatus':'playerIdSaveStatus'),next=normalizePlayerId(value);
   if(Array.from(next).length<1){if(status)status.textContent=S.lang==='en'?'Enter a name (up to 16 characters).':'プレイヤー名を1〜16文字で入力してください';else msg('プレイヤー名を入力してください');return false}
-  const oldId=playerId;playerId=next;try{localStorage.setItem('nd_player_id',playerId)}catch(e){}
+  const oldId=playerId;playerId=next;try{NDStore.setItem('nd_player_id',playerId)}catch(e){}
   $('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;$('consolePlayerId').textContent=playerId;if(localAvatar)refreshLocalAvatar();
   if(status)status.textContent=S.lang==='en'?'Player ID saved.':'ゲームIDを保存しました。';
   consoleLog('ゲームIDを '+playerId+' に設定しました。','ok');
@@ -2372,10 +2456,10 @@ function handlePartyGuestPacket(packet){
   if(packet.type==='chatDelivery'){consoleLog('パーティーメッセージは自分を含め '+Number(packet.count||1)+' 人の画面に配信されました。','ok');return}
   if(packet.type==='devObject'){receiveDeveloperObject(packet,null,true);return}
 }
-let partyBuildingChoice='glass',partyLandmarkBuilt=false;
+let partyBuildingChoice='glass',partyLandmarkBuilt=false,partyLandmarkGroup=null;
 function addPartyLandmark(choice){
  if(partyLandmarkBuilt)return;partyLandmarkBuilt=true;
- const group=new T.Group(),x=35,z=0;
+ const group=partyLandmarkGroup=new T.Group(),x=35,z=0;
  const shell=new T.MeshPhysicalMaterial({color:choice==='glass'?0x263d4a:0x667176,roughness:choice==='glass'?.28:.78,metalness:choice==='glass'?.5:.22,clearcoat:.65,clearcoatRoughness:.18});
  const glazing=new T.MeshPhysicalMaterial({color:choice==='glass'?0x57a5bb:0x3d4b51,roughness:.1,metalness:.65,transparent:true,opacity:.8,clearcoat:1});
  const steel=new T.MeshStandardMaterial({color:0x202d36,roughness:.32,metalness:.86});
@@ -2405,6 +2489,7 @@ function leavePartyRoom(returnToModes=true){
   if(partyIsHost){broadcastParty({type:'partyClosed',roomCode:partyCode});}
   else if(partyConn&&partyConn.open){try{partyConn.send({type:'partyLeave',playerId:playerId||'PLAYER'})}catch(e){}try{partyConn.close()}catch(e){}}
   if(partyPeer){try{partyPeer.destroy()}catch(e){}}
+  if(partyLandmarkGroup){scene.remove(partyLandmarkGroup);partyLandmarkGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});partyLandmarkGroup=null}
   partyPeer=null;partyConn=null;partyIsHost=false;partyCode='';partyStarted=false;partyLandmarkBuilt=false;partyConnections.clear();partyMembers.clear();
   for(const [id,p] of remotePlayers){scene.remove(p.g);p.label.material.map.dispose()}remotePlayers.clear();playerStates.clear();updatePeerStatus();
   if(returnToModes)show('modes');
@@ -2422,11 +2507,11 @@ on('b4',()=>{show('codeGate');$('accessCode').value='';$('accessMsg').textConten
 on('accessSubmit',()=>{
  const code=$('accessCode').value.trim();
  if(code==='6543'){
-  additionalContentUnlocked=true;try{localStorage.setItem('nd_additional_content_unlocked','1')}catch(e){}
+  additionalContentUnlocked=true;try{NDStore.setItem('nd_additional_content_unlocked','1')}catch(e){}
   updateAdditionalContentButton();$('accessMsg').textContent='';$('accessCode').value='';show('title');msg('追加コンテンツ機能を解放しました');return;
  }
  if(code==='開発者コンソール起動'||code==='140923'){
-  consoleUnlocked=true;try{localStorage.setItem('nd_console_unlocked','1')}catch(e){}
+  consoleUnlocked=true;try{NDStore.setItem('nd_console_unlocked','1')}catch(e){}
   refreshLocalAvatar();sendLocalPlayerState();show('title');openConsole();return;
  }
  $('accessMsg').textContent=S.lang==='en'?'Invalid access code.':'コードが違います。';$('accessCode').value='';$('accessCode').focus();
@@ -2467,11 +2552,12 @@ async function copyDiagnostics(){
  }catch(e){consoleLog('診断情報のコピーに失敗しました。HTTPSまたはクリップボード権限を確認してください。','err')}
 }
 function restartInSafeMode(){
- try{const saved=JSON.parse(localStorage.getItem('nd_set')||'{}');saved.q=0;saved.fx=false;localStorage.setItem('nd_set',JSON.stringify(saved));localStorage.setItem('nd_safe_mode_once','1')}catch(e){}
+ try{const saved=JSON.parse(NDStore.getItem('nd_set')||'{}');saved.q=0;saved.fx=false;NDStore.setItem('nd_set',JSON.stringify(saved));NDStore.setItem('nd_safe_mode_once','1')}catch(e){}
  location.reload();
 }
 window.addEventListener('error',e=>addRuntimeError((e.message||'Script error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:''),'error','window'));
 window.addEventListener('unhandledrejection',e=>addRuntimeError(e.reason&&e.reason.stack?e.reason.stack:e.reason,'error','promise'));
+(window.__ndStorageWarnings||[]).forEach(w=>addRuntimeError(w.action+' / '+w.key+' : '+w.error,'warn','data-storage'));
 function bootStep(label,fn){try{fn()}catch(err){console.error('NEON DISTRICT startup step failed:',label,err);reportBootFailure('起動処理で問題が発生しました：'+label,err)}}
 function completeGameStartup(){
  bootStep('街の生成',buildWorld);
