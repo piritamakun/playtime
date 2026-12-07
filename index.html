@@ -1412,102 +1412,87 @@ function refreshLocalAvatar(){if(!localAvatar)return;const map=localAvatar.label
 
 /* ---------- flow ---------- */
 const scrs=['idSetup','title','newsScreen','modes','partySetup','partyLobby','ctrl','set','pause','over','res','codeGate','additionalContent'];
-let additionalContentUnlocked=false,addonItems=[];
+let additionalContentUnlocked=false,addonFilter='all';
 try{additionalContentUnlocked=localStorage.getItem('nd_additional_content_unlocked')==='1'}catch(e){}
-try{const saved=JSON.parse(localStorage.getItem('nd_addon_items_v1')||'[]');if(Array.isArray(saved))addonItems=saved.filter(x=>x&&typeof x==='object'&&typeof x.title==='string'&&typeof x.description==='string').slice(0,30)}catch(e){addonItems=[]}
 function updateAdditionalContentButton(){const b=$('additionalContentButton');if(b)b.style.display=additionalContentUnlocked?'block':'none'}
-function updateDeviceUI(){document.body.classList.toggle('device-mobile',deviceType==='mobile');const visible=deviceType==='mobile'&&state==='play';$('touchControls').classList.toggle('visible',visible);$('deviceSelect').value=deviceType||'pc';if(mode===3){$('touchButtons').style.display='none'}else{$('touchButtons').style.display='grid'}}
-function show(id){scrs.forEach(s=>$(s).classList.toggle('on',s==id));updateAdditionalContentButton();$('hud').style.display=id?'none':'block';$('viewToggleWrap').style.display=state==='play'&&!id?'flex':'none';if(!id)$('hud').style.display='block';if(id==='modes')updateFriendModeButton();const ml=$('mapRotationLabel');if(ml)ml.textContent=activeMap==='harbor'?'本日のマップ：工業港湾地区':'本日のマップ：ネオンシティ';updateDeviceUI()}
-function lock(){if(deviceType==='mobile'){fb=true;locked=true;return}if(fb){locked=true;return}if(!R.domElement.requestPointerLock){fb=true;locked=true;msg('矢印キーで視点移動');return}try{const pr=R.domElement.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){fb=true;locked=true}}
-function start(m,fromParty=false){if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;if(m===3){let seed=0;for(const ch of String(playerId||'PLAYER'))seed=(seed*31+ch.charCodeAt(0))|0;const a=((seed>>>0)/4294967296)*Math.PI*2,r=4.5+((seed>>>8)%35)/10;P.set(Math.cos(a)*r,0,-4+Math.sin(a)*r)}else P.set(0,0,-4);yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';resetBuildingParts();gbuild();resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(e=>{scene.remove(e.g);e.mats.forEach(x=>x.dispose())});enemies.length=0;rocketProjectiles.forEach(o=>scene.remove(o.g));rocketProjectiles.length=0;
-barrels.forEach(b=>{if(b.dead){b.dead=0;b.o.visible=true;b.c.y1=0;b.c.y2=1.1}b.hp=30});syncJapanTimeTheme(true);PO.forEach(o=>{o.l=0;o.m.visible=false});SMP.forEach(o=>{o.l=0;o.s.visible=false});
-cur='';setWeapon('rifle');$('hurt').style.opacity=0;state='play';fb=deviceType==='mobile';locked=fb;show(null);updateDeviceUI();
-  const friend=m===3,party=m===4;viewMode='first';updateViewMode();updatePartyChatHeader();flying=false;$('flightIndicator').classList.remove('visible');$('friendChat').classList.toggle('visible',friend||party);$('friendChatHead').firstElementChild.textContent=party?'PARTY MATCH // CHAT':'FRIEND MATCH // CHAT';$('cross').style.display=friend?'none':'block';$('inv').style.display=friend?'none':'flex';$('br').style.display=friend?'none':'block';$('rl').style.display=friend?'none':'block';$('scope').style.display='none';VM.visible=!friend&&viewMode==='first';if(localAvatar)localAvatar.g.visible=viewMode==='third';
-  if(m==2){nextWave()}else if(friend){$('wv').textContent='FRIEND MATCH';$('en').textContent='NO WEAPONS · CHAT ONLY';msg('FRIEND MATCH');updateFriendChatCount()}else if(party){$('wv').textContent='PARTY MATCH';$('en').textContent='CO-OP PARTY · '+partyCode;msg('PARTY MATCH');updateFriendChatCount()}else{$('wv').textContent='SURVIVAL';msg('SURVIVE')}
-  if(localAvatar){localAvatar.g.position.copy(P);localAvatar.g.rotation.y=yaw+Math.PI;refreshLocalAvatar()}if(deviceType==='mobile'){fb=true;locked=true}else lock();updateDeviceUI()}
-
-function nextWave(){wave++;if(wave>10){end(true);return}wvLeft=3+wave*2;spawnQ=wvLeft;spT=2;$('wv').textContent='WAVE '+wave+' / 10';msg('WAVE '+wave);snd('wave');if(wave>1){hp=Math.min(100,hp+30);WK.forEach(w=>wst[w].r+=WD[w].mag)}}
-function end(win){if(state!='play')return;$('friendChat').classList.remove('visible');if(localAvatar)localAvatar.g.visible=false;flying=false;$('flightIndicator').classList.remove('visible');if(consoleVisible){consoleVisible=false;$('consoleWindow').classList.remove('open')}state=win?'res':'over';sendLocalPlayerState();document.exitPointerLock&&document.exitPointerLock();$('hud').style.display='none';S.best=Math.max(S.best||0,score);save();$('scope').style.display='none';if(win){snd('win');for(let i=0;i<10;i++)setTimeout(()=>emit(new T.Vector3(P.x+rnd(-9,9),rnd(4,10),P.z+rnd(-9,9)),40,[0xffd24a,0x39e6ff,0xff4655][i%3],9,.15,1,1.5),i*350)}
-if(win){showRes(true)}else{show('over')}}
-function showRes(win){const t=Math.floor(gtime),en=S.lang==='en';$('rt').textContent=mode==2?(win?'VICTORY':'DEFEAT'):(en?'RESULT':'結果');$('res').classList.toggle('win',!!win);$('rb').innerHTML=en?`Mode: ${mode==2?'WAVE':mode===4?'PARTY':'SURVIVAL'}<br>Score: ${score}　Kills: ${kills}<br>Time: ${Math.floor(t/60)}m ${t%60}s${mode==2?'<br>Wave reached: '+Math.min(wave,10):''}<br>Best score: ${S.best}`:`モード：${mode==2?'ウェーブ':mode===4?'パーティー':'通常'}<br>スコア：${score}　撃破数：${kills}<br>生存時間：${Math.floor(t/60)}分${t%60}秒${mode==2?'<br>到達ウェーブ：'+Math.min(wave,10):''}<br>ベストスコア：${S.best}`;$('res').classList.toggle('win',!!win);show('res')}
-function pause(){if(state!='play')return;clearIn();state='pause';$('friendChat').classList.remove('visible');if(document.pointerLockElement===R.domElement)document.exitPointerLock();show('pause')}
-function resume(){state='play';show(null);$('friendChat').classList.toggle('visible',mode===3||mode===4);lock()}
-/* ---------- ui wiring ---------- */
-const on=(i,f)=>$(i).onclick=f;
-function saveAddonItems(){
- try{localStorage.setItem('nd_addon_items_v1',JSON.stringify(addonItems));return true}
- catch(e){$('addonFeedback').textContent='保存できませんでした。画像を小さくするか、保存済みコンテンツを減らしてください。';return false}
+function persistInstalledContent(){
+ try{localStorage.setItem('nd_builtin_content_v1',JSON.stringify([...installedContentIds]));return true}
+ catch(e){$('addonFeedback').textContent='保存領域が不足しています。ブラウザーの空き容量を確認してください。';return false}
 }
-function renderAddonItems(){
- const list=$('addonList');list.replaceChildren();$('addonCount').textContent=addonItems.length+' / 30 ITEMS';
- if(!addonItems.length){const empty=document.createElement('div');empty.className='addon-empty';empty.textContent='まだコンテンツがありません。左側から追加してください。';list.appendChild(empty);return}
- addonItems.forEach(item=>{
-  const card=document.createElement('article');card.className='addon-card';
-  if(item.image&&/^data:image\/(png|jpeg|webp);base64,/i.test(item.image)){const image=document.createElement('img');image.src=item.image;image.alt=item.title||'追加コンテンツ画像';card.appendChild(image)}
-  const meta=document.createElement('div');meta.className='addon-meta';
-  const kind=document.createElement('span');kind.textContent=String(item.kind||'その他');
-  const date=document.createElement('span');date.textContent=item.createdAt?new Date(item.createdAt).toLocaleDateString('ja-JP'):'';
-  meta.append(kind,date);card.appendChild(meta);
-  const title=document.createElement('h3');title.textContent=String(item.title||'名称なし');card.appendChild(title);
-  const description=document.createElement('p');description.textContent=String(item.description||'');card.appendChild(description);
-  const del=document.createElement('button');del.type='button';del.className='addon-delete';del.textContent='削除';
-  del.addEventListener('click',()=>{const old=addonItems;addonItems=addonItems.filter(x=>x.id!==item.id);if(saveAddonItems()){renderAddonItems();$('addonFeedback').textContent='コンテンツを削除しました。'}else addonItems=old});
-  card.appendChild(del);list.appendChild(card);
+function syncContentWeapons(){
+ ownedWeapons.clear();baseWeapons.forEach(w=>ownedWeapons.add(w));
+ BUILTIN_CONTENT.filter(item=>isContentInstalled(item.id)).forEach(item=>(item.weapons||[]).forEach(w=>ownedWeapons.add(w)));
+ if(cur&&!ownedWeapons.has(cur)){cur='';setWeapon('rifle')}
+ updateInventory();
+}
+function renderBuiltinContent(){
+ const grid=$('addonCatalog');grid.replaceChildren();
+ const visible=BUILTIN_CONTENT.filter(item=>addonFilter==='all'||item.category===addonFilter);
+ const count=BUILTIN_CONTENT.filter(item=>isContentInstalled(item.id)).length;
+ $('addonCount').textContent=count+' / '+BUILTIN_CONTENT.length+' INSTALLED';
+ let selectedMap='';try{selectedMap=localStorage.getItem('nd_selected_map')||''}catch(e){}
+ visible.forEach(item=>{
+  const installed=isContentInstalled(item.id),card=document.createElement('article');
+  card.className='addon-card'+(installed?' installed':'');
+  const art=document.createElement('div');art.className='addon-art';
+  const glyph=document.createElement('span');glyph.className='glyph';glyph.textContent=item.glyph;
+  const code=document.createElement('span');code.className='code';code.textContent=item.code;
+  art.append(glyph,code);card.appendChild(art);
+  const title=document.createElement('h3');title.textContent=item.name;card.appendChild(title);
+  const subtitle=document.createElement('div');subtitle.className='subtitle';subtitle.textContent=item.subtitle;card.appendChild(subtitle);
+  const desc=document.createElement('p');desc.textContent=item.description;card.appendChild(desc);
+  const action=document.createElement('div');action.className='addon-action';
+  const status=document.createElement('span');status.className='addon-state'+(installed?' on':'');status.textContent=installed?'● 追加済み':'○ 未追加';action.appendChild(status);
+  const button=document.createElement('button');button.type='button';
+  if(item.map&&installed&&selectedMap===item.map){button.textContent='選択中・解除';button.className='remove'}
+  else{button.textContent=installed?(item.map?'このマップを選択':'削除する'):(item.map?'追加して選択':'追加する');button.className=installed?'remove':'install'}
+  button.addEventListener('click',()=>toggleBuiltinContent(item));
+  action.appendChild(button);card.appendChild(action);grid.appendChild(card);
  });
+ const apply=$('addonApplyMap'),pending=(()=>{try{return localStorage.getItem('nd_map_reload_pending')==='1'}catch(e){return false}})();
+ apply.style.display=pending?'block':'none';
+ apply.textContent=selectedMap==='harbor'?'工業港湾マップを読み込む':selectedMap==='metro'?'ネオンシティを読み込む':'マップ設定を更新する';
 }
-function compressAddonImage(file){
- return new Promise((resolve,reject)=>{
-  if(!file)return resolve('');
-  if(!/^image\/(png|jpeg|webp)$/i.test(file.type)||file.size>8*1024*1024){reject(new Error('画像はPNG・JPEG・WebP、8MB以下にしてください。'));return}
-  const reader=new FileReader();
-  reader.onerror=()=>reject(new Error('画像を読み込めませんでした。'));
-  reader.onload=()=>{
-   const image=new Image();
-   image.onerror=()=>reject(new Error('画像形式を読み取れませんでした。'));
-   image.onload=()=>{
-    const scale=Math.min(1,960/image.width,720/image.height),canvas=document.createElement('canvas');
-    canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
-    const ctx=canvas.getContext('2d');if(!ctx){reject(new Error('画像処理を利用できません。'));return}
-    ctx.drawImage(image,0,0,canvas.width,canvas.height);
-    try{resolve(canvas.toDataURL('image/jpeg',.72))}catch(e){reject(e)}
-   };
-   image.src=String(reader.result);
-  };
-  reader.readAsDataURL(file);
- });
+function toggleBuiltinContent(item){
+ const oldIds=new Set(installedContentIds),wasInstalled=isContentInstalled(item.id);
+ let selectedMap='';try{selectedMap=localStorage.getItem('nd_selected_map')||''}catch(e){}
+ if(item.map){
+  if(!wasInstalled){
+   installedContentIds.add(item.id);
+   try{localStorage.setItem('nd_selected_map',item.map);localStorage.setItem('nd_map_reload_pending','1')}catch(e){}
+  }else if(selectedMap!==item.map){
+   try{localStorage.setItem('nd_selected_map',item.map);localStorage.setItem('nd_map_reload_pending','1')}catch(e){}
+  }else{
+   installedContentIds.delete(item.id);
+   const other=BUILTIN_CONTENT.find(x=>x.map&&x.map!==item.map&&installedContentIds.has(x.id));
+   try{if(other)localStorage.setItem('nd_selected_map',other.map);else localStorage.removeItem('nd_selected_map');localStorage.setItem('nd_map_reload_pending','1')}catch(e){}
+  }
+ }else if(wasInstalled)installedContentIds.delete(item.id);
+ else installedContentIds.add(item.id);
+ if(!persistInstalledContent()){
+  installedContentIds.clear();oldIds.forEach(x=>installedContentIds.add(x));return;
+ }
+ syncContentWeapons();
+ if(rainSystem)rainSystem.lines.material.opacity=(deviceType==='mobile'?.34:.52)*(isContentInstalled('weather-storm')?1.28:1);
+ applyQ();renderBuiltinContent();
+ if(item.map){
+  $('addonFeedback').textContent=selectedMap===item.map&&wasInstalled?'マップパックを外しました。再読み込みすると残っているマップ、または日替わりマップに切り替わります。':wasInstalled?'マップを切り替えました。再読み込みすると反映されます。':'マップを追加しました。再読み込みすると使用できます。';
+ }else{
+  $('addonFeedback').textContent=wasInstalled?item.name+' をライブラリから外しました。':item.name+' を追加しました。ゲーム内で使用できます。';
+ }
 }
-$('addonForm').addEventListener('submit',async e=>{
- e.preventDefault();const title=$('addonTitle').value.trim(),description=$('addonDescription').value.trim();
- if(!title||!description){$('addonFeedback').textContent='名前と内容を入力してください。';return}
- if(addonItems.length>=30){$('addonFeedback').textContent='登録できるコンテンツは30件までです。';return}
- const saveButton=$('addonSave'),old=addonItems;saveButton.disabled=true;saveButton.textContent='保存中...';
- try{
-  const image=await compressAddonImage($('addonImage').files[0]);
-  addonItems=[{id:'addon-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),title,kind:$('addonType').value,description,image,createdAt:Date.now()},...addonItems];
-  if(!saveAddonItems()){addonItems=old;return}
-  renderAddonItems();$('addonForm').reset();$('addonFeedback').textContent='追加コンテンツを保存しました。このブラウザーで次回も利用できます。';
- }catch(err){$('addonFeedback').textContent=err.message||'保存に失敗しました。'}
- finally{saveButton.disabled=false;saveButton.textContent='コンテンツを追加'}
-});
-on('addonExport',()=>{
- const blob=new Blob([JSON.stringify({version:1,items:addonItems},null,2)],{type:'application/json'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='neon-district-additional-content.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-});
-$('addonImportFile').addEventListener('change',e=>{
- const file=e.target.files&&e.target.files[0];if(!file)return;
- if(file.size>8*1024*1024){$('addonFeedback').textContent='JSONファイルは8MB以下にしてください。';e.target.value='';return}
- const reader=new FileReader();reader.onload=()=>{
-  try{
-   const data=JSON.parse(String(reader.result||'')),incoming=Array.isArray(data)?data:data.items;
-   if(!Array.isArray(incoming))throw new Error('items 配列が見つかりません。');
-   const valid=incoming.filter(x=>x&&typeof x==='object'&&String(x.title||'').trim()&&String(x.description||'').trim()).slice(0,30-addonItems.length).map(x=>({id:'import-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),title:String(x.title).slice(0,48),kind:['アイテム','マップ','イベント','ストーリー','お知らせ','その他'].includes(x.kind)?x.kind:'その他',description:String(x.description).slice(0,1800),image:typeof x.image==='string'&&/^data:image\/(png|jpeg|webp);base64,/i.test(x.image)&&x.image.length<700000?x.image:'',createdAt:Number(x.createdAt)||Date.now()}));
-   const old=addonItems;addonItems=[...valid,...addonItems];if(saveAddonItems()){renderAddonItems();$('addonFeedback').textContent=valid.length+'件のコンテンツを読み込みました。'}else addonItems=old;
-  }catch(err){$('addonFeedback').textContent='読み込みに失敗しました：'+err.message}
-  e.target.value='';
- };reader.onerror=()=>{$('addonFeedback').textContent='ファイルを読み込めませんでした。';e.target.value=''};reader.readAsText(file);
-});
-function openAdditionalContent(){if(!additionalContentUnlocked){msg('追加コンテンツ機能がロックされています');return}renderAddonItems();$('addonFeedback').textContent='';show('additionalContent')}
+function openAdditionalContent(){
+ if(!additionalContentUnlocked){msg('追加コンテンツ機能がロックされています');return}
+ addonFilter='all';document.querySelectorAll('[data-addon-filter]').forEach(b=>b.classList.toggle('active',b.dataset.addonFilter==='all'));
+ renderBuiltinContent();$('addonFeedback').textContent='';show('additionalContent');
+}
+document.querySelectorAll('[data-addon-filter]').forEach(button=>button.addEventListener('click',()=>{
+ addonFilter=button.dataset.addonFilter;
+ document.querySelectorAll('[data-addon-filter]').forEach(b=>b.classList.toggle('active',b===button));
+ renderBuiltinContent();
+}));
 on('additionalContentButton',openAdditionalContent);on('addonBack',()=>show('title'));
+on('addonApplyMap',()=>{try{localStorage.removeItem('nd_map_reload_pending')}catch(e){}location.reload()});
 on('b1',()=>{ac();show('modes')});on('newsButton',()=>{back='title';show('newsScreen')});on('newsBack',()=>show('title'));on('b2',()=>{back='title';show('set')});on('b3',()=>{back='title';show('ctrl')});
 on('m1',()=>start(1));on('m2',()=>start(2));on('partyModeButton',()=>openPartySetup());document.querySelectorAll('.bk').forEach(b=>b.onclick=()=>show(back=='pause'?'pause':'title'));
 on('p1',resume);on('p2',()=>{back='pause';show('set')});on('p3',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});on('o1',()=>showRes(false));on('r1',()=>{if(mode===4&&partyIsHost)startPartyMatch();else if(mode===4&&partyConn&&partyConn.open){state='title';if(localAvatar)localAvatar.g.visible=false;partySetLobbyStatus('ホストの開始を待っています。');show('partyLobby')}else start(mode,true)});on('r2',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});
@@ -2249,6 +2234,6 @@ bootStep('時間・天候',()=>syncJapanTimeTheme(true));
 bootStep('設定の反映',syncUI);
 bootStep('武器・UI',()=>{resetW();setWeapon('rifle');applyLanguage();updateInventory();updateFriendModeButton()});
 bootStep('プレイヤー表示',()=>{localAvatar=createPlayerAvatar(playerId||'PLAYER',!!consoleUnlocked);scene.add(localAvatar.g);localAvatar.g.visible=false;updateViewMode()});
-bootStep('初期画面',()=>{if(playerId){$('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;show('title');initNetwork()}else show('idSetup');renderAddonItems();updateAdditionalContentButton();updateDeviceUI();syncJapanTimeTheme(false)});
+bootStep('初期画面',()=>{if(playerId){$('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;show('title');initNetwork()}else show('idSetup');syncContentWeapons();renderBuiltinContent();updateAdditionalContentButton();updateDeviceUI();syncJapanTimeTheme(false)});
 bootStep('描画開始',()=>requestAnimationFrame(loop));
 </script></body></html>
