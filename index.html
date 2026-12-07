@@ -366,13 +366,14 @@ function reportBootFailure(title,error){
  message.textContent=title+'\n'+detail+'\n\nグラフィック設定を軽くして再読み込みしてください。問題が続く場合はブラウザーのハードウェアアクセラレーションとWebGLを確認してください。';
  panel.classList.add('show');
 }
+let gameBootComplete=false;
 window.addEventListener('error',e=>{
  const detail=(e.message||'Script error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:'');
- reportBootFailure('ゲームの初期化でエラーが発生しました',new Error(detail));
+ if(!gameBootComplete)reportBootFailure('ゲームの初期化でエラーが発生しました',new Error(detail));
 });
 window.addEventListener('unhandledrejection',e=>{
  const reason=e.reason&&e.reason.stack?e.reason.stack:e.reason;
- reportBootFailure('非同期処理でエラーが発生しました',new Error(String(reason||'Unknown rejection')));
+ if(!gameBootComplete)reportBootFailure('初期化中の非同期処理でエラーが発生しました',new Error(String(reason||'Unknown rejection')));
 });
 if(typeof window.THREE==='undefined'){
  reportBootFailure('3Dエンジンを読み込めませんでした',new Error('Three.js CDN unavailable'));
@@ -2428,13 +2429,18 @@ function addRuntimeError(message,type='error',source='runtime'){
 window.addEventListener('error',e=>addRuntimeError((e.message||'Script error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:''),'error','window'));
 window.addEventListener('unhandledrejection',e=>addRuntimeError(e.reason&&e.reason.stack?e.reason.stack:e.reason,'error','promise'));
 function bootStep(label,fn){try{fn()}catch(err){console.error('NEON DISTRICT startup step failed:',label,err);reportBootFailure('起動処理で問題が発生しました：'+label,err)}}
-bootStep('街の生成',buildWorld);
-bootStep('移動・衝突データ',gbuild);
-bootStep('ミニマップ',mmBase);
-bootStep('時間・天候',()=>syncJapanTimeTheme(true));
-bootStep('設定の反映',syncUI);
-bootStep('武器・UI',()=>{resetW();setWeapon('rifle');applyLanguage();updateInventory();updateFriendModeButton()});
-bootStep('プレイヤー表示',()=>{localAvatar=createPlayerAvatar(playerId||'PLAYER',!!consoleUnlocked);scene.add(localAvatar.g);localAvatar.g.visible=false;updateViewMode()});
-bootStep('初期画面',()=>{if(playerId){$('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;show('title');initNetwork()}else show('idSetup');syncContentWeapons();renderBuiltinContent();updateAdditionalContentButton();updateDeviceUI();syncJapanTimeTheme(false)});
-bootStep('描画開始',()=>requestAnimationFrame(loop));
+function completeGameStartup(){
+ bootStep('街の生成',buildWorld);
+ bootStep('移動・衝突データ',gbuild);
+ bootStep('ミニマップ',mmBase);
+ bootStep('時間・天候',()=>syncJapanTimeTheme(true));
+ bootStep('設定の反映',syncUI);
+ bootStep('武器・UI',()=>{resetW();setWeapon('rifle');applyLanguage();updateInventory();updateFriendModeButton()});
+ bootStep('プレイヤー表示',()=>{localAvatar=createPlayerAvatar(playerId||'PLAYER',!!consoleUnlocked);scene.add(localAvatar.g);localAvatar.g.visible=false;updateViewMode()});
+ bootStep('初期画面',()=>{if(playerId){$('firstPlayerId').value=playerId;$('playerIdSetting').value=playerId;show('title');initNetwork()}else show('idSetup');syncContentWeapons();renderBuiltinContent();updateAdditionalContentButton();updateDeviceUI();syncJapanTimeTheme(false)});
+ gameBootComplete=true;
+ bootStep('描画開始',()=>requestAnimationFrame(loop));
+}
+bootStep('初期画面の準備',()=>{show(playerId?'title':'idSetup');updateDeviceUI()});
+requestAnimationFrame(()=>requestAnimationFrame(completeGameStartup));
 </script></body></html>
