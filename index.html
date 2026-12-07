@@ -216,6 +216,10 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 #bootRecovery h2{font-size:clamp(22px,4vw,32px);letter-spacing:2px;color:#7dfff0;margin-bottom:12px}
 #bootRecovery p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 18px}
 #bootRecovery button{min-width:220px}
+#bootRecovery .boot-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#bootSafeReload{border-color:#ffd36a;color:#ffe6a2}
+#copyDiagnostics{border-color:#6b8999;color:#d7e8ef;background:#142531;font-size:11px;min-width:150px}
+#copyDiagnostics:hover{border-color:#7dfff0;color:#7dfff0}
 /* ---------- built-in additional content library ---------- */
 #title #additionalContentButton{display:none;border-color:#ffd36a;color:#ffe9a7;background:linear-gradient(110deg,#2a2111,#26313a);box-shadow:inset 0 0 20px #ffd36a12,0 7px 24px #0008}
 #title #additionalContentButton:hover{background:linear-gradient(110deg,#72551d,#26495a);box-shadow:0 0 24px #ffd36a44}
@@ -329,7 +333,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 // 例: 雨を降らせる
 // 例: 自分にロケランを与える
 "></textarea></div>
-      <div class="editor-footer"><span>UTF-8 · COMMAND MODE</span><span>CTRL + ENTER / P : CONSOLE</span></div><div id="devErrorFeed" aria-live="polite"><div class="dev-error-empty">ERROR MONITOR // エラーはまだありません</div></div>
+      <div class="editor-footer"><span>UTF-8 · COMMAND MODE</span><span>CTRL + ENTER / P : CONSOLE</span></div><div id="devErrorFeed" aria-live="polite"><div class="dev-error-empty">ERROR MONITOR // エラーはまだありません</div></div><button id="copyDiagnostics" type="button">診断情報をコピー</button>
       <div class="console-actions"><button id="runCommand" type="button">コード実行</button><button id="showHelp" type="button">コマンド一覧</button></div>
     </section>
     <section id="consoleMessageBlock">
@@ -346,7 +350,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
   <div id="friendChatFeed"><div class="friend-chat-line"><b>SYSTEM</b>フレンドマッチへようこそ。武器は使用できません。</div></div>
   <div id="friendChatForm"><input id="friendChatInput" maxlength="240" placeholder="メッセージを入力..."><button id="friendChatSend" type="button">送信</button></div>
 </div>
-<div id="bootRecovery" role="alert" aria-live="assertive"><section class="boot-card"><h2>NEON DISTRICT</h2><p id="bootRecoveryMessage">起動時の問題を検出しました。</p><button type="button" onclick="location.reload()">再読み込み</button></section></div>
+<div id="bootRecovery" role="alert" aria-live="assertive"><section class="boot-card"><h2>NEON DISTRICT</h2><p id="bootRecoveryMessage">起動時の問題を検出しました。</p><div class="boot-actions"><button type="button" onclick="location.reload()">再読み込み</button><button id="bootSafeReload" type="button">軽量モードで再起動</button></div></section></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="this.onerror=null;document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js&quot;><\\/script>')"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -396,6 +400,7 @@ try{if(localStorage.getItem('nd_graphics_max_v5')!=='1'){
  localStorage.setItem('nd_graphics_max_v5','1');
  save();
 }}catch(e){S.q=deviceType==='mobile'?1:2;}
+try{if(localStorage.getItem('nd_performance_profile_v1')!=='1'){S.q=deviceType==='mobile'?1:2;localStorage.setItem('nd_performance_profile_v1','1');save()}}catch(e){S.q=deviceType==='mobile'?1:2}
 let friendUnlocked=false;try{friendUnlocked=localStorage.getItem('nd_friend_unlocked')==='1'}catch(e){}
 /* ---------- renderer ---------- */
 let R;
@@ -411,22 +416,24 @@ R.setSize(Math.max(1,window.innerWidth||1),Math.max(1,window.innerHeight||1),fal
 R.domElement.style.position='fixed';R.domElement.style.inset='0';R.domElement.style.width='100vw';R.domElement.style.height='100vh';R.domElement.style.zIndex='0';
 // Continue with the selected quality profile after the complete scene has been created.
 R.toneMapping=T.ACESFilmicToneMapping;R.outputEncoding=T.sRGBEncoding;R.toneMappingExposure=1.22;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=true;R.physicallyCorrectLights=true;R.info.autoReset=true;R.sortObjects=true;R.outputEncoding=T.sRGBEncoding;R.setClearColor(0x101923,1);document.body.prepend(R.domElement);R.domElement.style.touchAction='none';
-R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();reportBootFailure('グラフィック処理が停止しました',new Error('WebGL context lost。ページを再読み込みしてください。'))});
-R.domElement.addEventListener('webglcontextrestored',()=>{reportBootFailure('グラフィック機能が復旧しました',new Error('再読み込みしてゲームを再起動してください。'))});
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const err=new Error('WebGL context lost。ページを再読み込みしてください。');reportBootFailure('グラフィック処理が停止しました',err);try{addRuntimeError(err,'error','webgl')}catch(ignore){}});
+R.domElement.addEventListener('webglcontextrestored',()=>{const err=new Error('WebGLコンテキストが復旧しました。安全のため再読み込みしてください。');reportBootFailure('グラフィック機能が復旧しました',err);try{addRuntimeError(err,'warn','webgl')}catch(ignore){}});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(75,1,.05,520);scene.add(cam);scene.fog=new T.Fog(0x8899aa,20,150);
 let composer=null,bloomPass=null;
-try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(R);composer.addPass(new T.RenderPass(scene,cam));bloomPass=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.72,.58,.74);composer.addPass(bloomPass)}}catch(e){composer=null;bloomPass=null}
+try{if(deviceType==='pc'&&T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(R);composer.addPass(new T.RenderPass(scene,cam));bloomPass=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.72,.58,.74);composer.addPass(bloomPass)}}catch(e){composer=null;bloomPass=null}
 const hemi=new T.HemisphereLight(0xb9d9ff,0x332b25,.92),sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(hemi,sun,sun.target);
 const sc=sun.shadow.camera;sc.left=sc.bottom=-58;sc.right=sc.top=58;sc.near=.5;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.00018;sun.shadow.normalBias=.018;sun.shadow.radius=2.4;
-const QS=[{sh:0,pc:.25,far:130,fx:0,pr:.86,lamp:0},{sh:1024,pc:.72,far:210,fx:1,pr:1.1,lamp:.75},{sh:2048,pc:1.25,far:305,fx:2,pr:1.5,lamp:1.25},{sh:4096,pc:2.25,far:500,fx:3,pr:Math.min(devicePixelRatio||1,2.15),lamp:2.0}];
+const QS=[{sh:0,pc:.18,far:130,fx:0,pr:.78,lamp:0},{sh:512,pc:.48,far:190,fx:1,pr:.95,lamp:.65},{sh:1024,pc:.82,far:285,fx:2,pr:1.25,lamp:1.05},{sh:2048,pc:1.2,far:430,fx:3,pr:1.7,lamp:1.45}];
 const lamps=[];
 const nightLights=[],nightWindows=[],nightBulbs=[],waterSurfaces=[],waterRipples=[];
 let isRaining=false,rainSystem=null,weatherDelay=48,rainRemaining=0,wetness=0;
 const installedContentIds=(()=>{try{const v=JSON.parse(localStorage.getItem('nd_builtin_content_v1')||'[]');return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'):[])}catch(e){return new Set()}})();
 function isContentInstalled(id){return installedContentIds.has(id)}
 const activeMap=(()=>{try{const pinned=localStorage.getItem('nd_selected_map');if(pinned==='harbor'&&installedContentIds.has('map-harbor'))return 'harbor';if(pinned==='metro'&&installedContentIds.has('map-neon'))return 'metro'}catch(e){}const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const key=parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>p.value).join('');let h=2166136261;for(const ch of key+'NEON-DISTRICT-MAP-ROTATION')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)&1?'harbor':'metro'})();
-function applyQ(){dyn=1;S.q=Math.max(0,Math.min(deviceType==='mobile'?2:3,Number(S.q)||0));R.shadowMap.type=T.PCFSoftShadowMap;const q=QS[S.q];R.shadowMap.enabled=q.sh>0;sun.castShadow=q.sh>0;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-const pixel=Math.min(q.pr,deviceType==='mobile'?1.65:2.85);R.setPixelRatio(pixel);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(innerWidth,innerHeight)}if(bloomPass){bloomPass.strength=[.11,.24,.42,.58][S.q]+(isContentInstalled('night-circuit')?.10:0);bloomPass.radius=.44;bloomPass.threshold=.79}cam.aspect=innerWidth/innerHeight;cam.far=q.far*S.dist;cam.updateProjectionMatrix();scene.fog.near=cam.far*.22;scene.fog.far=cam.far*.94;R.toneMappingExposure=THEMES[theme].ex;
+function renderPixelRatio(){return Math.max(.5,Math.min(QS[S.q].pr,deviceType==='mobile'?1.25:1.85)*Math.max(.55,Math.min(1,dyn||1)))}
+function resizeGameRenderer(){const pixel=renderPixelRatio();R.setPixelRatio(pixel);R.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight));if(composer&&deviceType==='pc'){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight))}}
+function applyQ(){dyn=1;S.q=Math.max(0,Math.min(deviceType==='mobile'?2:3,Number(S.q)||0));R.shadowMap.type=T.PCFSoftShadowMap;const q=QS[S.q],shadowSize=deviceType==='mobile'?Math.min(q.sh,1024):Math.min(q.sh,2048);R.shadowMap.enabled=shadowSize>0;sun.castShadow=shadowSize>0;if(shadowSize){sun.shadow.mapSize.set(shadowSize,shadowSize);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+const pixel=renderPixelRatio();R.setPixelRatio(pixel);R.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight));if(composer&&deviceType==='pc'){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight))}if(bloomPass){bloomPass.strength=[.08,.15,.25,.38][S.q]+(isContentInstalled('night-circuit')?.06:0);bloomPass.radius=.42;bloomPass.threshold=.81}cam.aspect=Math.max(1,innerWidth)/Math.max(1,innerHeight);cam.far=q.far*S.dist;cam.updateProjectionMatrix();scene.fog.near=cam.far*.22;scene.fog.far=cam.far*.94;R.toneMappingExposure=THEMES[theme].ex;
 lamps.forEach((l,i)=>{if(!l)return;l.visible=q.lamp>0&&(theme===2||q.fx>=2||i<6);l.intensity=q.lamp*(l.userData.i||0)*(theme===2?1.35:1)});
 const nightCount=[6,10,14,nightLights.length][S.q],nightPower=[.72,1.25,1.85,2.55][S.q];
 nightLights.forEach((l,i)=>{if(!l)return;l.visible=theme===2&&i<nightCount;l.intensity=theme===2&&i<nightCount?nightPower*(l.userData.baseIntensity||0):0});
@@ -752,7 +759,7 @@ function streetProps(){
 }
 
 const SMT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.5,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
-const SMP=[];for(let i=0;i<56;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:SMT,transparent:true,depthWrite:false,color:0x666666,opacity:0}));sp.visible=false;scene.add(sp);SMP.push({s:sp,l:0,L:1,v:new T.Vector3(),sz:1})}
+const SMP=[];for(let i=0;i<(deviceType==='mobile'?14:28);i++){const sp=new T.Sprite(new T.SpriteMaterial({map:SMT,transparent:true,depthWrite:false,color:0x666666,opacity:0}));sp.visible=false;scene.add(sp);SMP.push({s:sp,l:0,L:1,v:new T.Vector3(),sz:1})}
 let si=0;function smoke(p,n,sz,life,col){n=Math.ceil(n*QS[S.q].pc*.5);for(let i=0;i<n;i++){const o=SMP[si=(si+1)%SMP.length];o.s.position.set(p.x+rnd(-.3,.3),p.y+rnd(0,.3),p.z+rnd(-.3,.3));o.s.material.color.setHex(col);o.v.set(rnd(-1,1)*1.2,rnd(.5,1.6),rnd(-1,1)*1.2);o.l=o.L=life*rnd(.7,1);o.sz=sz*rnd(.8,1.3)*1.6;o.s.visible=true}}
 function wtex(){const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,128);for(let y=4;y<128;y+=8)for(let x=4;x<64;x+=8)if(Math.random()<.45){g.fillStyle=['#ffd890','#9fe8ff','#ffffff'][Math.floor(Math.random()*3)];g.fillRect(x,y,4,4)}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,8);return t}
 const SKM=new T.MeshStandardMaterial({color:0x232b3d,roughness:.8,emissive:0xffffff,emissiveMap:wtex(),emissiveIntensity:.5});
@@ -908,8 +915,9 @@ function updatePremiumAtmosphere(dt){
 }
 
 
+let rainGeometryAccumulator=0;
 function initWeather(){
- const count=Math.round((deviceType==='mobile'?520:1250)*(isContentInstalled('weather-storm')?1.45:1)),positions=new Float32Array(count*4*3),indices=new Uint16Array(count*6),drops=[];
+ const density=[.35,.55,.78,1][S.q],count=Math.max(48,Math.round((deviceType==='mobile'?180:560)*density*(isContentInstalled('weather-storm')?1.25:1))),positions=new Float32Array(count*4*3),indices=new Uint16Array(count*6),drops=[];
  for(let i=0;i<count;i++){
   const d={x:rnd(-28,28),y:rnd(9,42),z:rnd(-28,28),speed:rnd(27,43),slant:rnd(.12,.34)};drops.push(d);
   const p=i*12,b=i*4;positions[p]=d.x-.014;positions[p+1]=d.y;positions[p+2]=d.z;positions[p+3]=d.x+.014;positions[p+4]=d.y;positions[p+5]=d.z;positions[p+6]=d.x+d.slant+.012;positions[p+7]=d.y-1.18;positions[p+8]=d.z-.09;positions[p+9]=d.x+d.slant-.012;positions[p+10]=d.y-1.18;positions[p+11]=d.z-.09;
@@ -948,9 +956,11 @@ function updateWeather(dt){
  if(!rainSystem)return;
  rainSystem.lines.visible=isRaining&&!sheltered;
  if(!isRaining||sheltered)return;
+ rainGeometryAccumulator+=dt;if(rainGeometryAccumulator<1/30)return;
+ const particleDt=Math.min(.08,rainGeometryAccumulator);rainGeometryAccumulator=0;
  const {count,drops,geo,lines}=rainSystem,attr=geo.attributes.position;lines.position.set(cam.position.x,0,cam.position.z);const cy=cam.position.y;
  for(let i=0;i<count;i++){
-  const d=drops[i];d.y-=d.speed*dt;d.x+=d.slant*dt*5;d.z-=dt*1.25;
+  const d=drops[i];d.y-=d.speed*particleDt;d.x+=d.slant*particleDt*5;d.z-=particleDt*1.25;
   if(d.y<Math.max(1,cy-1)){d.x=rnd(-28,28);d.y=cy+rnd(16,43);d.z=rnd(-28,28);d.speed=rnd(27,43)}
   const p=i*4;attr.setXYZ(p,d.x-.014,d.y,d.z);attr.setXYZ(p+1,d.x+.014,d.y,d.z);attr.setXYZ(p+2,d.x+d.slant+.012,d.y-1.18,d.z-.09);attr.setXYZ(p+3,d.x+d.slant-.012,d.y-1.18,d.z-.09);
  }attr.needsUpdate=true;
@@ -1177,9 +1187,13 @@ if(k=='voice'||k=='wave'||k=='win'||k=='clear'){const fr=k=='voice'?[rnd(110,170
 const d={shot:.12,rifle:.1,smg:.07,shotgun:.35,sniper:.55,rocket:.48,big:.3,boom:.9,hurt:.15,rl:.12,step:.06,land:.12}[k]||.12,n=a.createBuffer(1,a.sampleRate*d,a.sampleRate),b=n.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=(Math.random()*2-1)*Math.pow(1-i/b.length,k=='boom'?1.5:3);
 const s=a.createBufferSource();s.buffer=n;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value={shot:3500,rifle:3200,smg:5200,shotgun:900,sniper:500,rocket:900,big:1500,boom:300,hurt:700,rl:2500,step:450,land:220}[k]||1400;g.gain.value=.5*vol*(k=='rl'||k=='step'?.4:1);s.connect(f);f.connect(g);s.start(t)}
 /* ---------- effects ---------- */
-const PO=[];for(let i=0;i<260;i++){const m=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({transparent:true}));m.visible=false;scene.add(m);PO.push({m,l:0,v:new T.Vector3(),g:0,sm:0,L:1})}
-let pi=0;function emit(p,n,col,sp,sz,g,life,sm){if(sm){smoke(p,n,sz,life,col);return}n=Math.ceil(n*QS[S.q].pc);for(let i=0;i<n;i++){const o=PO[pi=(pi+1)%PO.length];o.m.position.copy(p);o.m.material.color.setHex(col);o.m.material.opacity=sm?.5:1;o.m.visible=true;o.v.set(rnd(-1,1),rnd(sm?0:-.3,1),rnd(-1,1)).normalize().multiplyScalar(rnd(.3,1)*sp);o.g=g;o.l=o.L=life*rnd(.6,1);o.sm=sm;o.sz=sz*(sm?1:rnd(.5,1));o.m.scale.setScalar(o.sz)}}
-function updFX(dt){for(const o of SMP)if(o.l>0){o.l-=dt;if(o.l<=0){o.s.visible=false;continue}const k=o.l/o.L;o.s.position.addScaledVector(o.v,dt);o.v.multiplyScalar(1-dt*.8);o.s.scale.setScalar(o.sz*(2.4-k*1.4));o.s.material.opacity=.55*k*Math.min(1,(1-k)*8)}for(const o of PO)if(o.l>0){o.l-=dt;if(o.l<=0){o.m.visible=false;continue}o.v.y-=o.g*dt;o.m.position.addScaledVector(o.v,dt);const k=o.l/o.L;if(o.sm){o.m.scale.setScalar(o.sz*(2.2-k));o.m.material.opacity=.45*k}else{o.m.scale.setScalar(o.sz*(.3+k));o.m.rotation.x+=dt*5}}}
+const PO=[],PO_COUNT=deviceType==='mobile'?72:144,PO_GEOMETRY=new T.BoxGeometry(1,1,1),PO_MATERIAL=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.88,depthWrite:false});
+const PO_INSTANCED=new T.InstancedMesh(PO_GEOMETRY,PO_MATERIAL,PO_COUNT),PO_DUMMY=new T.Object3D();PO_INSTANCED.frustumCulled=false;scene.add(PO_INSTANCED);
+for(let i=0;i<PO_COUNT;i++){PO_DUMMY.position.set(0,-10000,0);PO_DUMMY.scale.setScalar(0);PO_DUMMY.updateMatrix();PO_INSTANCED.setMatrixAt(i,PO_DUMMY.matrix);PO.push({l:0,v:new T.Vector3(),p:new T.Vector3(),g:0,L:1,sz:0,rot:0,color:new T.Color(0xffffff),baseColor:new T.Color(0xffffff)})}
+PO_INSTANCED.instanceMatrix.needsUpdate=true;
+let pi=0;function resetParticles(){for(let i=0;i<PO.length;i++){PO[i].l=0;PO_DUMMY.position.set(0,-10000,0);PO_DUMMY.scale.setScalar(0);PO_DUMMY.updateMatrix();PO_INSTANCED.setMatrixAt(i,PO_DUMMY.matrix)}PO_INSTANCED.instanceMatrix.needsUpdate=true}
+function emit(p,n,col,sp,sz,g,life,sm){if(sm){smoke(p,n,sz,life,col);return}n=Math.min(PO.length,Math.ceil(n*QS[S.q].pc));for(let i=0;i<n;i++){const index=pi=(pi+1)%PO.length,o=PO[index];o.p.copy(p);o.baseColor.setHex(col);o.color.copy(o.baseColor);PO_INSTANCED.setColorAt(index,o.color);o.v.set(rnd(-1,1),rnd(-.3,1),rnd(-1,1)).normalize().multiplyScalar(rnd(.3,1)*sp);o.g=g;o.l=o.L=life*rnd(.6,1);o.sz=sz*rnd(.5,1);o.rot=rnd(0,Math.PI*2);PO_DUMMY.position.copy(o.p);PO_DUMMY.rotation.set(o.rot,o.rot*.37,0);PO_DUMMY.scale.setScalar(o.sz);PO_DUMMY.updateMatrix();PO_INSTANCED.setMatrixAt(index,PO_DUMMY.matrix)}PO_INSTANCED.instanceMatrix.needsUpdate=true;if(PO_INSTANCED.instanceColor)PO_INSTANCED.instanceColor.needsUpdate=true}
+function updFX(dt){for(const o of SMP)if(o.l>0){o.l-=dt;if(o.l<=0){o.s.visible=false;continue}const k=o.l/o.L;o.s.position.addScaledVector(o.v,dt);o.v.multiplyScalar(1-dt*.8);o.s.scale.setScalar(o.sz*(2.4-k*1.4));o.s.material.opacity=.55*k*Math.min(1,(1-k)*8)}let dirty=false;for(let i=0;i<PO.length;i++){const o=PO[i];if(o.l<=0)continue;o.l-=dt;dirty=true;if(o.l<=0){PO_DUMMY.position.set(0,-10000,0);PO_DUMMY.scale.setScalar(0);PO_DUMMY.updateMatrix();PO_INSTANCED.setMatrixAt(i,PO_DUMMY.matrix);continue}o.v.y-=o.g*dt;o.p.addScaledVector(o.v,dt);const k=o.l/o.L;o.rot+=dt*5;o.color.copy(o.baseColor).multiplyScalar(.35+k*.65);PO_INSTANCED.setColorAt(i,o.color);PO_DUMMY.position.copy(o.p);PO_DUMMY.rotation.set(o.rot,o.rot*.37,0);PO_DUMMY.scale.setScalar(o.sz*(.3+k));PO_DUMMY.updateMatrix();PO_INSTANCED.setMatrixAt(i,PO_DUMMY.matrix)}if(dirty){PO_INSTANCED.instanceMatrix.needsUpdate=true;if(PO_INSTANCED.instanceColor)PO_INSTANCED.instanceColor.needsUpdate=true}}
 const TR=[];for(let i=0;i<30;i++){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));const l=new T.Line(g,new T.LineBasicMaterial({color:0xfff0a0,transparent:true}));l.visible=false;l.frustumCulled=false;scene.add(l);TR.push({l,t:0})}
 let ti=0;function tracer(a,b,col){const o=TR[ti=(ti+1)%TR.length],p=o.l.geometry.attributes.position;p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;o.l.material.color.setHex(col||0xfff0a0);o.l.visible=true;o.t=.07}
 const boomL=new T.PointLight(0xff9a40,0,30);scene.add(boomL);let boomT=0;
@@ -1503,7 +1517,7 @@ function updateDeviceUI(){document.body.classList.toggle('device-mobile',deviceT
 function show(id){scrs.forEach(s=>$(s).classList.toggle('on',s==id));$('hud').style.display=id?'none':'block';$('viewToggleWrap').style.display=state==='play'&&!id?'flex':'none';if(!id)$('hud').style.display='block';if(id==='modes')updateFriendModeButton();const ml=$('mapRotationLabel');if(ml)ml.textContent=activeMap==='harbor'?'本日のマップ：工業港湾地区':'本日のマップ：ネオンシティ';updateDeviceUI()}
 function lock(){if(deviceType==='mobile'){fb=true;locked=true;return}if(fb){locked=true;return}if(!R.domElement.requestPointerLock){fb=true;locked=true;msg('矢印キーで視点移動');return}try{const pr=R.domElement.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){fb=true;locked=true}}
 function start(m,fromParty=false){if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;if(m===3){let seed=0;for(const ch of String(playerId||'PLAYER'))seed=(seed*31+ch.charCodeAt(0))|0;const a=((seed>>>0)/4294967296)*Math.PI*2,r=4.5+((seed>>>8)%35)/10;P.set(Math.cos(a)*r,0,-4+Math.sin(a)*r)}else P.set(0,0,-4);yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';resetBuildingParts();gbuild();resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(e=>{scene.remove(e.g);e.mats.forEach(x=>x.dispose())});enemies.length=0;rocketProjectiles.forEach(o=>scene.remove(o.g));rocketProjectiles.length=0;
-barrels.forEach(b=>{if(b.dead){b.dead=0;b.o.visible=true;b.c.y1=0;b.c.y2=1.1}b.hp=30});syncJapanTimeTheme(true);PO.forEach(o=>{o.l=0;o.m.visible=false});SMP.forEach(o=>{o.l=0;o.s.visible=false});
+barrels.forEach(b=>{if(b.dead){b.dead=0;b.o.visible=true;b.c.y1=0;b.c.y2=1.1}b.hp=30});syncJapanTimeTheme(true);resetParticles();SMP.forEach(o=>{o.l=0;o.s.visible=false});
 cur='';setWeapon('rifle');$('hurt').style.opacity=0;state='play';fb=deviceType==='mobile';locked=fb;show(null);updateDeviceUI();
   const friend=m===3,party=m===4;viewMode='first';updateViewMode();updatePartyChatHeader();flying=false;$('flightIndicator').classList.remove('visible');$('friendChat').classList.toggle('visible',friend||party);$('friendChatHead').firstElementChild.textContent=party?'PARTY MATCH // CHAT':'FRIEND MATCH // CHAT';$('cross').style.display=friend?'none':'block';$('inv').style.display=friend?'none':'flex';$('br').style.display=friend?'none':'block';$('rl').style.display=friend?'none':'block';$('scope').style.display='none';VM.visible=!friend&&viewMode==='first';if(localAvatar)localAvatar.g.visible=viewMode==='third';
   if(m==2){nextWave()}else if(friend){$('wv').textContent='FRIEND MATCH';$('en').textContent='NO WEAPONS · CHAT ONLY';msg('FRIEND MATCH');updateFriendChatCount()}else if(party){$('wv').textContent='PARTY MATCH';$('en').textContent='CO-OP PARTY · '+partyCode;msg('PARTY MATCH');updateFriendChatCount()}else{$('wv').textContent='SURVIVAL';msg('SURVIVE')}
@@ -1702,9 +1716,9 @@ window.addEventListener('gamepadconnected',e=>{gamepadName=e.gamepad.id;$('gamep
 window.addEventListener('gamepaddisconnected',()=>{gamepadName='';gamepadPrevButtons=[];$('gamepadStatus').classList.remove('on')});
 
 let last=performance.now(),bobA=0,invTimer=0,netStateTimer=0;
-let lastLoopError='';
-function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,(now-last)/1000);last=now;updateWeather(dt);pollGamepad(dt);firing=mouseFiring||touchFiring||gamepadInput.fire;zoom=mouseZoom||touchZoom||gamepadInput.aim;japanClockTimer+=dt;if(japanClockTimer>=15){japanClockTimer=0;syncJapanTimeTheme(false)}
-if(state=='play'&&!consoleVisible){gtime+=dt;pb=1;if(k.ArrowLeft)yaw+=2.2*dt*S.sens;if(k.ArrowRight)yaw-=2.2*dt*S.sens;if(k.ArrowUp)pitch=Math.min(1.35,pitch+1.6*dt*S.sens);if(k.ArrowDown)pitch=Math.max(-1.35,pitch-1.6*dt*S.sens);yaw-=gamepadInput.lookX*2.5*dt*S.sens;pitch=Math.max(-1.35,Math.min(1.35,pitch-gamepadInput.lookY*2.0*dt*S.sens));fT+=dt;fN++;if(fT>2){if(fN/fT<35&&dyn>.55){dyn-=.15;R.setPixelRatio(QS[S.q].pr*dyn);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(QS[S.q].pr*dyn);composer.setSize(innerWidth,innerHeight)}}fT=fN=0}
+let lastLoopError='',loopErrorStreak=0,lastLoopErrorAt=0,composerDisabled=false,lastMeasuredFps=0;
+function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;updateWeather(dt);pollGamepad(dt);firing=mouseFiring||touchFiring||gamepadInput.fire;zoom=mouseZoom||touchZoom||gamepadInput.aim;japanClockTimer+=dt;if(japanClockTimer>=15){japanClockTimer=0;syncJapanTimeTheme(false)}
+if(state=='play'&&!consoleVisible){gtime+=dt;pb=1;if(k.ArrowLeft)yaw+=2.2*dt*S.sens;if(k.ArrowRight)yaw-=2.2*dt*S.sens;if(k.ArrowUp)pitch=Math.min(1.35,pitch+1.6*dt*S.sens);if(k.ArrowDown)pitch=Math.max(-1.35,pitch-1.6*dt*S.sens);yaw-=gamepadInput.lookX*2.5*dt*S.sens;pitch=Math.max(-1.35,Math.min(1.35,pitch-gamepadInput.lookY*2.0*dt*S.sens));fT+=dt;fN++;if(fT>=2){const measuredFps=fN/fT;lastMeasuredFps=measuredFps;if(measuredFps<42&&dyn>.56){dyn=Math.max(.56,dyn-.12);resizeGameRenderer()}else if(measuredFps>57&&dyn<1){dyn=Math.min(1,dyn+.05);resizeGameRenderer()}fT=0;fN=0}
 const f=Math.max(-1,Math.min(1,(k.KeyW?1:0)-(k.KeyS?1:0)-gamepadInput.moveY)),s=Math.max(-1,Math.min(1,(k.KeyD?1:0)-(k.KeyA?1:0)+gamepadInput.moveX)),moving=f||s;const crouching=!!(gamepadInput.crouch||k.KeyC),bodyHeight=crouching?1.18:1.7;let sp=((k.ShiftLeft||gamepadInput.sprint)&&moving&&!zoom?7.8:4.8)*(zoom?.6:1)*(crouching?.58:1)*moveMultiplier;
 const flyActive=!!(consoleUnlocked&&flying);
 if(flyActive){
@@ -1793,11 +1807,17 @@ else if(state=='title'||state=='modes'||state=='partySetup'||state=='partyLobby'
 updFX(dt);for(const o of TR)if(o.t>0){o.t-=dt;o.l.material.opacity=Math.max(0,o.t/.07);if(o.t<=0)o.l.visible=false}
 if(boomT>0){boomT-=dt;boomL.intensity*=Math.pow(.01,dt*3);if(boomT<=0)boomL.intensity=0}
 sun.position.set(P.x+spv.x,spv.y,P.z+spv.z);sun.target.position.set(P.x,0,P.z);sky.position.copy(cam.position);
-updatePremiumAtmosphere(dt);if(composer)composer.render();else R.render(scene,cam)
+updatePremiumAtmosphere(dt);
+ if(composer&&!composerDisabled&&deviceType==='pc'&&S.q>=2){try{composer.render()}catch(postError){composerDisabled=true;composer=null;bloomPass=null;addRuntimeError('ポストエフェクトを停止して通常描画へ切替: '+(postError.stack||postError),'warn','renderer')}}
+ if(!composer||composerDisabled||deviceType==='mobile'||S.q<2)R.render(scene,cam);
+ loopErrorStreak=0;lastLoopError='';
 }catch(err){
- const key=String(err&&err.message||err);
- if(key!==lastLoopError){lastLoopError=key;console.error('NEON DISTRICT render/update error:',err);reportBootFailure('ゲーム描画中にエラーが発生しました',err)}
- try{R.render(scene,cam)}catch(renderError){console.error('Fallback render failed:',renderError)}
+ const key=String(err&&err.message||err);loopErrorStreak++;
+ const nowMs=performance.now();
+ if(key!==lastLoopError||nowMs-lastLoopErrorAt>5000){lastLoopError=key;lastLoopErrorAt=nowMs;console.error('NEON DISTRICT update error:',err);addRuntimeError(err&&err.stack?err.stack:key,'error','game-loop')}
+ if(composer){composer=null;bloomPass=null;composerDisabled=true;addRuntimeError('描画後処理を無効化しました。通常描画で続行します。','warn','renderer')}
+ try{R.render(scene,cam)}catch(renderError){if(nowMs-lastLoopErrorAt>5000){lastLoopErrorAt=nowMs;addRuntimeError(renderError&&renderError.stack?renderError.stack:String(renderError),'error','webgl-render')}}
+ if(loopErrorStreak>=3&&state==='play'){clearIn();pause();msg('エラーを検出したため安全に一時停止しました。開発者コンソールの診断情報を確認してください。');loopErrorStreak=0}
 }}
 document.addEventListener('mousedown',e=>{if(e.button==0&&!consoleVisible)firing=state=='play'&&locked});
 R.domElement.addEventListener('click',()=>{if(state==='play'&&mode===3&&!locked&&!consoleVisible)lock()});
@@ -2411,7 +2431,7 @@ on('accessSubmit',()=>{
  $('accessMsg').textContent=S.lang==='en'?'Invalid access code.':'コードが違います。';$('accessCode').value='';$('accessCode').focus();
 });
 $('accessCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessSubmit').click()});
-on('consoleClose',closeConsole);on('runCommand',()=>{const v=$('consoleCommand').value.trim();runGameCommand(v)});on('sendMessage',sendConsoleMessage);on('showHelp',showCommandHelp);
+on('consoleClose',closeConsole);on('runCommand',()=>{const v=$('consoleCommand').value.trim();runGameCommand(v)});on('sendMessage',sendConsoleMessage);on('showHelp',showCommandHelp);on('copyDiagnostics',copyDiagnostics);on('bootSafeReload',restartInSafeMode);
 $('consoleCommand').addEventListener('input',updateCodeGutter);$('consoleCommand').addEventListener('scroll',updateCodeGutter);$('consoleCommand').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();runGameCommand($('consoleCommand').value.trim())}if(e.key==='Tab'){e.preventDefault();const a=e.target,start=a.selectionStart,end=a.selectionEnd;a.setRangeText('  ',start,end,'end');updateCodeGutter()}});
 on('friendModeButton',()=>{if(friendUnlocked)start(3)});on('saveFirstPlayerId',()=>savePlayerId($('firstPlayerId').value,true));$('firstPlayerId').addEventListener('keydown',e=>{if(e.key==='Enter')savePlayerId($('firstPlayerId').value,true)});
 on('savePlayerIdSetting',()=>savePlayerId($('playerIdSetting').value,false));
@@ -2420,11 +2440,34 @@ on('partyJoinChoice',()=>{$('partyJoinPanel').style.display='flex';$('partyCreat
 
 $('langSelect').addEventListener('change',e=>{S.lang=e.target.value==='en'?'en':'ja';applyLanguage()});
 
-const runtimeErrors=[];
+const runtimeErrors=[],runtimeErrorDedupe=new Map();
 function addRuntimeError(message,type='error',source='runtime'){
- const rec={message:String(message||'Unknown error').slice(0,700),type,source,ts:new Date().toLocaleTimeString('ja-JP')};runtimeErrors.push(rec);if(runtimeErrors.length>40)runtimeErrors.shift();
- const feed=$('devErrorFeed');if(feed){if(feed.querySelector('.dev-error-empty'))feed.replaceChildren();const row=document.createElement('div');row.className='dev-error-line '+(type==='error'?'error':type==='warn'?'warn':'info');row.textContent='['+rec.ts+'] '+type.toUpperCase()+' / '+source+' : '+rec.message;feed.appendChild(row);feed.scrollTop=feed.scrollHeight}
- if(type==='error')consoleLog('ERROR MONITOR: '+rec.message,'err');
+ try{
+  const raw=String(message&&message.stack?message.stack:message||'Unknown error').slice(0,1400),key=source+':'+raw.slice(0,260),now=Date.now(),prior=runtimeErrorDedupe.get(key);
+  if(prior&&now-prior.ts<2500){prior.count++;prior.ts=now;if(prior.el)prior.el.textContent='['+prior.time+'] '+type.toUpperCase()+' / '+source+' ×'+prior.count+' : '+raw.slice(0,700);return}
+  const rec={message:raw,type,source,ts:new Date(now).toLocaleTimeString('ja-JP'),count:1};runtimeErrors.push(rec);if(runtimeErrors.length>60)runtimeErrors.shift();
+  const feed=$('devErrorFeed');let row=null;
+  if(feed){if(feed.querySelector('.dev-error-empty'))feed.replaceChildren();row=document.createElement('div');row.className='dev-error-line '+(type==='error'?'error':type==='warn'?'warn':'info');row.textContent='['+rec.ts+'] '+type.toUpperCase()+' / '+source+' : '+raw.slice(0,700);feed.appendChild(row);while(feed.childElementCount>60)feed.firstElementChild.remove();feed.scrollTop=feed.scrollHeight}
+  runtimeErrorDedupe.set(key,{ts:now,count:1,el:row,time:rec.ts});if(runtimeErrorDedupe.size>80)runtimeErrorDedupe.delete(runtimeErrorDedupe.keys().next().value);
+  try{sessionStorage.setItem('nd_recent_errors',JSON.stringify(runtimeErrors.slice(-20)))}catch(e){}
+  if(type==='error')consoleLog('ERROR MONITOR: '+raw.slice(0,220),'err');
+ }catch(recordError){console.error('Unable to record game diagnostic:',recordError,message)}
+}
+function buildDiagnosticReport(){
+ const gl=R&&R.getContext?R.getContext():null,debug=gl&&gl.getExtension?gl.getExtension('WEBGL_debug_renderer_info'):null,mem=performance&&performance.memory?{usedJSHeapSize:performance.memory.usedJSHeapSize,totalJSHeapSize:performance.memory.totalJSHeapSize}:null;
+ let renderer='unknown',vendor='unknown',webgl='unknown';
+ try{if(gl){renderer=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);vendor=debug?gl.getParameter(debug.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR);webgl=gl.getParameter(gl.VERSION)}}catch(e){}
+ return JSON.stringify({game:'NEON DISTRICT',capturedAt:new Date().toISOString(),userAgent:navigator.userAgent,device:{type:deviceType,cores:navigator.hardwareConcurrency||null,memoryGB:navigator.deviceMemory||null,viewport:{width:innerWidth,height:innerHeight},pixelRatio:devicePixelRatio||1},graphics:{quality:S.q,dynamicScale:typeof dyn==='number'?dyn:null,fps:lastMeasuredFps,renderer,vendor,webgl,drawCalls:R&&R.info&&R.info.render?R.info.render.calls:null,triangles:R&&R.info&&R.info.render?R.info.render.triangles:null,geometries:R&&R.info&&R.info.memory?R.info.memory.geometries:null,textures:R&&R.info&&R.info.memory?R.info.memory.textures:null},runtime:{state:typeof state==='string'?state:'unknown',mode:typeof mode==='number'?mode:null,roomRole:typeof roomRole==='string'?roomRole:'unknown',remotePlayers:typeof remotePlayers!=='undefined'?remotePlayers.size:null,enemies:typeof enemies!=='undefined'?enemies.length:null},memory:mem,errors:runtimeErrors.slice(-20)},null,2);
+}
+async function copyDiagnostics(){
+ const report=buildDiagnosticReport();
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(report);consoleLog('診断情報をコピーしました。','ok');return}
+  const temp=document.createElement('textarea');temp.value=report;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();const ok=document.execCommand('copy');temp.remove();consoleLog(ok?'診断情報をコピーしました。':'コピーできません。ブラウザーの権限を確認してください。',ok?'ok':'warn');
+ }catch(e){consoleLog('診断情報のコピーに失敗しました。HTTPSまたはクリップボード権限を確認してください。','err')}
+}
+function restartInSafeMode(){
+ try{const saved=JSON.parse(localStorage.getItem('nd_set')||'{}');saved.q=0;saved.fx=false;localStorage.setItem('nd_set',JSON.stringify(saved));localStorage.setItem('nd_safe_mode_once','1')}catch(e){}
+ location.reload();
 }
 window.addEventListener('error',e=>addRuntimeError((e.message||'Script error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:''),'error','window'));
 window.addEventListener('unhandledrejection',e=>addRuntimeError(e.reason&&e.reason.stack?e.reason.stack:e.reason,'error','promise'));
