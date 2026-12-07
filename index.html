@@ -1858,9 +1858,13 @@ function addDeveloperObject(kind){
 function receiveDeveloperObject(packet,conn=null,party=false){
  if(!packet||packet.type!=='devObject'||!packet.crown)return;
  const clean={...packet,id:String(packet.id||'').slice(0,80),kind:packet.kind,x:Number(packet.x),z:Number(packet.z)};
+ if(conn){
+  const expected=party?(partyConnections.get(conn.peer)||{}).playerId:conn.__playerId;
+  if(!expected||String(packet.by||'')!==String(expected))return;
+ }
  if(!spawnDevObject(clean))return;
- if(party){if(partyIsHost)broadcastParty(clean,conn&&conn.peer);else if(partyConn&&partyConn.open)try{partyConn.send(clean)}catch(e){}}
- else if(roomRole==='host')broadcastFromHost(clean,conn&&conn.peer);
+ if(party&&partyIsHost&&conn)broadcastParty(clean,conn.peer);
+ else if(!party&&roomRole==='host'&&conn)broadcastFromHost(clean,conn.peer);
 }
 function runGameCommand(raw){
   const src=String(raw||'').trim();if(!src){consoleLog('E000: コマンドが空です。','err');return false}
