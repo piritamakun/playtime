@@ -1820,6 +1820,48 @@ function closeConsole(){if(!consoleVisible)return;consoleVisible=false;$('consol
 function toggleConsole(){if(!consoleUnlocked)return;if(consoleVisible)closeConsole();else openConsole()}
 function weaponFromJa(name){const n=name.toLowerCase();if(/ロケラン|ロケット|rocket/.test(n))return'rocket';if(/ショットガン|散弾銃|shotgun/.test(n))return'shotgun';if(/スナイパー|狙撃銃|sniper/.test(n))return'sniper';if(/サブマシンガン|smg/.test(n))return'smg';if(/ライフル|ar|rifle/.test(n))return'rifle';return null}
 function grantWeapon(w){if(!WD[w])return false;ownedWeapons.add(w);if(!wst[w])wst[w]={m:WD[w].mag,r:WD[w].res};else{wst[w].m=WD[w].mag;wst[w].r=WD[w].res}updateInventory();return true}
+const devObjectIds=new Set();
+function spawnDevObject(packet){
+ if(!packet||!packet.id||devObjectIds.has(packet.id)||!['crate','barrier','lamp','barrel'].includes(packet.kind))return false;
+ const x=Math.max(-48,Math.min(48,Number(packet.x)||0)),z=Math.max(-48,Math.min(48,Number(packet.z)||0));
+ let o,mat;
+ if(packet.kind==='crate'){
+  mat=new T.MeshStandardMaterial({color:0x76563a,roughness:.92});o=new T.Mesh(new T.BoxGeometry(1.25,1.25,1.25),mat);o.position.set(x,.625,z);
+  const band=new T.Mesh(new T.BoxGeometry(1.29,.12,1.29),new T.MeshStandardMaterial({color:0x343e45,metalness:.72,roughness:.4}));band.position.y=.625;o.add(band);
+ }else if(packet.kind==='barrier'){
+  mat=new T.MeshStandardMaterial({color:0x687984,roughness:.76,metalness:.24});o=new T.Mesh(new T.BoxGeometry(2.8,1.4,.32),mat);o.position.set(x,.7,z);
+  const stripe=new T.Mesh(new T.BoxGeometry(2.82,.16,.34),new T.MeshStandardMaterial({color:0xffc04a}));stripe.position.y=.25;o.add(stripe);
+ }else if(packet.kind==='barrel'){
+  o=new T.Mesh(new T.CylinderGeometry(.42,.42,1.1,20),M.barrel);o.position.set(x,.55,z);
+ }else{
+  mat=new T.MeshStandardMaterial({color:0x203744,metalness:.82,roughness:.25});o=new T.Mesh(new T.CylinderGeometry(.12,.18,2.7,12),mat);o.position.set(x,1.35,z);
+  const bulb=new T.PointLight(0x7dfff0,2.4,13,1.8);bulb.position.y=1.35;o.add(bulb);
+  const head=new T.Mesh(new T.SphereGeometry(.18,14,10),new T.MeshStandardMaterial({color:0x7dfff0,emissive:0x39e6ff,emissiveIntensity:1.4}));head.position.y=1.35;o.add(head);
+ }
+ o.castShadow=true;o.receiveShadow=true;o.userData.devObjectId=packet.id;scene.add(o);
+ if(packet.kind!=='lamp'){
+  const w=packet.kind==='barrier'?1.4:packet.kind==='crate'?.625:.42,d=packet.kind==='barrier'?.16:packet.kind==='crate'?.625:.42,h=packet.kind==='barrier'?1.4:packet.kind==='crate'?1.25:1.1;
+  C.push({x1:x-w,x2:x+w,z1:z-d,z2:z+d,y1:0,y2:h,o});
+ }
+ devObjectIds.add(packet.id);return true;
+}
+function addDeveloperObject(kind){
+ if(!consoleUnlocked||state!=='play'){consoleLog('EDEV01: マッチ中に実行してください。','err');return false}
+ const x=P.x-Math.sin(yaw)*3,z=P.z-Math.cos(yaw)*3,id='ndobj-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
+ const packet={type:'devObject',id,kind,x,z,by:playerId||'PLAYER',ts:Date.now(),crown:true};
+ if(!spawnDevObject(packet)){consoleLog('EDEV02: オブジェクトを作成できませんでした。','err');return false}
+ let sent=0;
+ if(mode===4){if(partyIsHost)sent=broadcastParty(packet);else if(partyConn&&partyConn.open){try{partyConn.send(packet);sent=1}catch(e){}}}
+ else sent=sendRoomPacket(packet);
+ consoleLog('配置完了：'+kind+' / 配信先 '+sent+' 接続','ok');return true;
+}
+function receiveDeveloperObject(packet,conn=null,party=false){
+ if(!packet||packet.type!=='devObject'||!packet.crown)return;
+ const clean={...packet,id:String(packet.id||'').slice(0,80),kind:packet.kind,x:Number(packet.x),z:Number(packet.z)};
+ if(!spawnDevObject(clean))return;
+ if(party){if(partyIsHost)broadcastParty(clean,conn&&conn.peer);else if(partyConn&&partyConn.open)try{partyConn.send(clean)}catch(e){}}
+ else if(roomRole==='host')broadcastFromHost(clean,conn&&conn.peer);
+}
 function runGameCommand(raw){
   const src=String(raw||'').trim();if(!src){consoleLog('E000: コマンドが空です。','err');return false}
   const c=src.replace(/[\s　]/g,'').toLowerCase();let m;
@@ -1874,6 +1916,10 @@ function runGameCommand(raw){
   if((m=c.match(/^ジャンプ力を(\d+(?:\.\d+)?)にする$/))){const n=Number(m[1]);if(n<2||n>25){consoleLog('E003: ジャンプ力は2〜25で指定してください。','err');return false}jumpPower=n;consoleLog('ジャンプ力を'+n+'に設定しました。','ok');return true}
   if(/^ジャンプ力を通常に戻す$/.test(c)){jumpPower=7.5;consoleLog('ジャンプ力を標準に戻しました。','ok');return true}
   if(/^ゲームに勝利する$/.test(c)){if(state!=='play'){consoleLog('E004: ゲームプレイ中に実行してください。','err');return false}end(true);consoleLog('勝利処理を実行しました。','ok');return true}
+  if(c==='木箱を追加'||c==='箱を追加'||c==='crate')return addDeveloperObject('crate');
+  if(c==='バリケードを追加'||c==='壁を追加'||c==='barrier')return addDeveloperObject('barrier');
+  if(c==='街灯を追加'||c==='ライトを追加'||c==='lamp')return addDeveloperObject('lamp');
+  if(c==='ドラム缶を追加'||c==='barrel')return addDeveloperObject('barrel');
   if(c==='ヘルプ'||c==='コマンド一覧'){showCommandHelp();return true}
   consoleLog('E001: 未対応のゲームコードです。コマンド一覧を確認してください。','err');return false;
 }
@@ -2016,7 +2062,7 @@ function renderRoomChat(packet){
   showNetworkMessage((packet.crown?'♛ ':'')+id,text);
 }
 function updateFriendChatCount(){const e=$('friendChatCount');if(e)e.textContent=`${remotePlayers.size+1} ONLINE`}
-function broadcastFromHost(packet,exceptPeer){for(const [id,conn] of hostConnections){if(id===exceptPeer||!conn||!conn.open)continue;try{conn.send(packet)}catch(e){console.warn('Peer relay:',e)}}}
+function broadcastFromHost(packet,exceptPeer){let sent=0;for(const [id,conn] of hostConnections){if(id===exceptPeer||!conn||!conn.open)continue;try{conn.send(packet);sent++}catch(e){console.warn('Peer relay:',e)}}return sent}
 function broadcastPeerRoster(){
   if(roomRole!=='host')return;
   const peers=[...hostConnections.values()].filter(c=>c&&c.open&&c.__playerId).map(c=>({peerId:c.peer,playerId:c.__playerId}));
@@ -2050,6 +2096,7 @@ function handleHostPacket(packet,conn){
     broadcastFromHost(packet,conn.peer);if(packet.type==='hello'||packet.type==='rename')broadcastPeerRoster();return;
   }
   if(packet.type==='chat'){renderRoomChat(packet);broadcastFromHost(packet,conn.peer);return}
+  if(packet.type==='devObject'){receiveDeveloperObject(packet,conn,false);return}
   if(packet.type==='unlockFriend'||packet.type==='lockFriend'){
     applyFriendUnlocked(packet.type==='unlockFriend');broadcastFromHost({type:packet.type,playerId:packet.playerId,crown:!!packet.crown,ts:Date.now()},conn.peer);return;
   }
@@ -2069,6 +2116,7 @@ function handleGuestPacket(packet){
   if(packet.type==='rename'&&packet.previousId){const old=String(packet.previousId).slice(0,16),p=remotePlayers.get(old);if(p){scene.remove(p.g);p.label.material.map.dispose();remotePlayers.delete(old)}playerStates.delete(old)}
   if(packet.type==='state'||packet.type==='hello'||packet.type==='rename'){upsertRemotePlayer(packet);return}
   if(packet.type==='chat'){renderRoomChat(packet);return}
+  if(packet.type==='devObject'){receiveDeveloperObject(packet,null,false);return}
   if(packet.type==='unlockFriend'||packet.type==='lockFriend'){applyFriendUnlocked(packet.type==='unlockFriend');return}
   if(packet.type==='weather'){setRainState(!!packet.rain,Number(packet.duration)||0);return}
 }
@@ -2243,6 +2291,7 @@ function handlePartyHostPacket(packet,conn){
   if(packet.type==='partyRename'){const ent=partyConnections.get(conn.peer);if(ent){const old=ent.playerId;const next=Array.from(String(packet.playerId||packet.name||old)).slice(0,16).join('');if(old&&old!==next){removePartyPlayer(old);broadcastParty({type:'partyRename',oldId:old,playerId:next,name:next},conn.peer)}ent.playerId=next;ent.name=Array.from(String(packet.name||next)).slice(0,16).join('');partyConnections.set(conn.peer,ent);sendPartyRoster()}return}
   if(packet.type==='state'){upsertRemotePlayer(packet);broadcastParty(packet,conn.peer);return}
   if(packet.type==='chat'){renderRoomChat(packet);broadcastParty(packet,conn.peer);return}
+  if(packet.type==='devObject'){receiveDeveloperObject(packet,conn,true);return}
 }
 function removePartyPlayer(id){
   const key=Array.from(String(id||'')).slice(0,16).join('');const p=remotePlayers.get(key);if(p){scene.remove(p.g);p.label.material.map.dispose();remotePlayers.delete(key)}playerStates.delete(key);
@@ -2260,6 +2309,7 @@ function handlePartyGuestPacket(packet){
   if(packet.type==='partyRename'){if(packet.oldId)removePartyPlayer(packet.oldId);return}
   if(packet.type==='state'){upsertRemotePlayer(packet);return}
   if(packet.type==='chat'){renderRoomChat(packet);return}
+  if(packet.type==='devObject'){receiveDeveloperObject(packet,null,true);return}
 }
 function startPartyMatch(){
   if(!partyIsHost||!partyCode){partySetLobbyStatus('部屋を作ったプレイヤーだけが開始できます。');return}
