@@ -390,7 +390,7 @@ let friendUnlocked=false;try{friendUnlocked=localStorage.getItem('nd_friend_unlo
 /* ---------- renderer ---------- */
 let R;
 try{
- R=new T.WebGLRenderer({antialias:false,powerPreference:'default',alpha:false,stencil:false,depth:true,failIfMajorPerformanceCaveat:false});
+ R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false,stencil:false,depth:true,failIfMajorPerformanceCaveat:false});
 }catch(primaryError){
  try{R=new T.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false,stencil:false,depth:true})}
  catch(fallbackError){reportBootFailure('このブラウザーで3D画面を作成できませんでした',fallbackError);throw fallbackError}
@@ -403,7 +403,7 @@ let composer=null,bloomPass=null;
 try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(R);composer.addPass(new T.RenderPass(scene,cam));bloomPass=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.72,.58,.74);composer.addPass(bloomPass)}}catch(e){composer=null;bloomPass=null}
 const hemi=new T.HemisphereLight(0xb9d9ff,0x332b25,.92),sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(hemi,sun,sun.target);
 const sc=sun.shadow.camera;sc.left=sc.bottom=-58;sc.right=sc.top=58;sc.near=.5;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.026;sun.shadow.radius=3.2;
-const QS=[{sh:0,pc:.25,far:125,fx:0,pr:.82,lamp:0},{sh:1024,pc:.65,far:195,fx:1,pr:1.05,lamp:.7},{sh:2048,pc:1.15,far:285,fx:2,pr:1.42,lamp:1.2},{sh:4096,pc:2.1,far:460,fx:3,pr:Math.min(devicePixelRatio||1,2),lamp:1.9}];
+const QS=[{sh:0,pc:.25,far:130,fx:0,pr:.86,lamp:0},{sh:1024,pc:.72,far:210,fx:1,pr:1.1,lamp:.75},{sh:2048,pc:1.25,far:305,fx:2,pr:1.5,lamp:1.25},{sh:4096,pc:2.25,far:500,fx:3,pr:Math.min(devicePixelRatio||1,2.15),lamp:2.0}];
 const lamps=[];
 const nightLights=[],nightWindows=[],nightBulbs=[],waterSurfaces=[],waterRipples=[];
 let isRaining=false,rainSystem=null,weatherDelay=48,rainRemaining=0,wetness=0;
@@ -411,7 +411,7 @@ const installedContentIds=(()=>{try{const v=JSON.parse(localStorage.getItem('nd_
 function isContentInstalled(id){return installedContentIds.has(id)}
 const activeMap=(()=>{try{const pinned=localStorage.getItem('nd_selected_map');if(pinned==='harbor'&&installedContentIds.has('map-harbor'))return 'harbor';if(pinned==='metro'&&installedContentIds.has('map-neon'))return 'metro'}catch(e){}const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const key=parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>p.value).join('');let h=2166136261;for(const ch of key+'NEON-DISTRICT-MAP-ROTATION')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)&1?'harbor':'metro'})();
 function applyQ(){dyn=1;S.q=Math.max(0,Math.min(deviceType==='mobile'?2:3,Number(S.q)||0));const q=QS[S.q];R.shadowMap.enabled=q.sh>0;sun.castShadow=q.sh>0;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-const pixel=Math.min(q.pr,deviceType==='mobile'?1.35:2.5);R.setPixelRatio(pixel);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(innerWidth,innerHeight)}if(bloomPass){bloomPass.strength=[.10,.22,.38,.52][S.q];bloomPass.radius=.48;bloomPass.threshold=.78}cam.aspect=innerWidth/innerHeight;cam.far=q.far*S.dist;cam.updateProjectionMatrix();scene.fog.near=cam.far*.22;scene.fog.far=cam.far*.94;R.toneMappingExposure=THEMES[theme].ex;
+const pixel=Math.min(q.pr,deviceType==='mobile'?1.45:2.7);R.setPixelRatio(pixel);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(innerWidth,innerHeight)}if(bloomPass){bloomPass.strength=[.11,.24,.42,.58][S.q]+(isContentInstalled('night-circuit')?.10:0);bloomPass.radius=.44;bloomPass.threshold=.79}cam.aspect=innerWidth/innerHeight;cam.far=q.far*S.dist;cam.updateProjectionMatrix();scene.fog.near=cam.far*.22;scene.fog.far=cam.far*.94;R.toneMappingExposure=THEMES[theme].ex;
 lamps.forEach((l,i)=>{if(!l)return;l.visible=q.lamp>0&&(theme===2||q.fx>=2||i<6);l.intensity=q.lamp*(l.userData.i||0)*(theme===2?1.35:1)});
 const nightCount=[6,10,14,nightLights.length][S.q],nightPower=[.72,1.25,1.85,2.55][S.q];
 nightLights.forEach((l,i)=>{if(!l)return;l.visible=theme===2&&i<nightCount;l.intensity=theme===2&&i<nightCount?nightPower*(l.userData.baseIntensity||0):0});
@@ -552,12 +552,16 @@ const FACADE_DARK=new T.MeshStandardMaterial({color:0x18232c,map:M.conc.map,bump
 const FACADE_TRIM=new T.MeshPhysicalMaterial({color:0x9ba8b1,map:M.metal.map,bumpMap:M.metal.bumpMap,bumpScale:.025,roughness:.29,metalness:.88,clearcoat:.2});
 function facadeWindow(x,y,z,w,h,rot=0){
  const g=new T.Group();g.position.set(x,y,z);g.rotation.y=rot;
+ const recess=new T.Mesh(new T.PlaneGeometry(w-.02,h-.02),FACADE_DARK);recess.position.z=-.018;g.add(recess);
  const shape=new T.Shape();shape.moveTo(-w/2-.08,-h/2-.08);shape.lineTo(w/2+.08,-h/2-.08);shape.lineTo(w/2+.08,h/2+.08);shape.lineTo(-w/2-.08,h/2+.08);shape.lineTo(-w/2-.08,-h/2-.08);
  const hole=new T.Path();hole.moveTo(-w/2+.04,-h/2+.04);hole.lineTo(-w/2+.04,h/2-.04);hole.lineTo(w/2-.04,h/2-.04);hole.lineTo(w/2-.04,-h/2+.04);hole.lineTo(-w/2+.04,-h/2+.04);shape.holes.push(hole);
  const frame=new T.Mesh(new T.ShapeGeometry(shape),FACADE_FRAME);frame.position.z=.065;frame.castShadow=true;g.add(frame);
  const pane=new T.Mesh(new T.PlaneGeometry(w-.08,h-.08),FACADE_GLASS);pane.position.z=.025;g.add(pane);
  const mullion=new T.Mesh(new T.BoxGeometry(.055,h-.12,.055),FACADE_GLOW);mullion.position.set(0,0,.09);g.add(mullion);
- const sill=new T.Mesh(new T.BoxGeometry(w+.26,.1,.22),FACADE_FRAME);sill.position.set(0,-h/2-.13,.12);g.add(sill);
+ for(const yy of [-h*.18,h*.2]){const bar=new T.Mesh(new T.BoxGeometry(w-.16,.035,.045),FACADE_FRAME);bar.position.set(0,yy,.085);g.add(bar)}
+ for(const xx of [-w*.27,w*.27]){const bar=new T.Mesh(new T.BoxGeometry(.022,h-.18,.04),FACADE_FRAME);bar.position.set(xx,0,.085);g.add(bar)}
+ const sill=new T.Mesh(new T.BoxGeometry(w+.3,.13,.26),FACADE_FRAME);sill.position.set(0,-h/2-.13,.12);g.add(sill);
+ const head=new T.Mesh(new T.BoxGeometry(w+.22,.075,.19),FACADE_FRAME);head.position.set(0,h/2+.09,.105);g.add(head);
  scene.add(g);return g;
 }
 function facadeDetail(cx,cz,w,d,h=5,color=0x39e6ff){
