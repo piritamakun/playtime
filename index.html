@@ -407,7 +407,9 @@ const QS=[{sh:0,pc:.25,far:125,fx:0,pr:.82,lamp:0},{sh:1024,pc:.65,far:195,fx:1,
 const lamps=[];
 const nightLights=[],nightWindows=[],nightBulbs=[],waterSurfaces=[],waterRipples=[];
 let isRaining=false,rainSystem=null,weatherDelay=48,rainRemaining=0,wetness=0;
-const activeMap=(()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const key=parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>p.value).join('');let h=2166136261;for(const ch of key+'NEON-DISTRICT-MAP-ROTATION')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)&1?'harbor':'metro'})();
+const installedContentIds=(()=>{try{const v=JSON.parse(localStorage.getItem('nd_builtin_content_v1')||'[]');return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'):[])}catch(e){return new Set()}})();
+function isContentInstalled(id){return installedContentIds.has(id)}
+const activeMap=(()=>{try{const pinned=localStorage.getItem('nd_selected_map');if(pinned==='harbor'&&installedContentIds.has('map-harbor'))return 'harbor';if(pinned==='metro'&&installedContentIds.has('map-neon'))return 'metro'}catch(e){}const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const key=parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>p.value).join('');let h=2166136261;for(const ch of key+'NEON-DISTRICT-MAP-ROTATION')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)&1?'harbor':'metro'})();
 function applyQ(){dyn=1;S.q=Math.max(0,Math.min(deviceType==='mobile'?2:3,Number(S.q)||0));const q=QS[S.q];R.shadowMap.enabled=q.sh>0;sun.castShadow=q.sh>0;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
 const pixel=Math.min(q.pr,deviceType==='mobile'?1.35:2.5);R.setPixelRatio(pixel);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(innerWidth,innerHeight)}if(bloomPass){bloomPass.strength=[.10,.22,.38,.52][S.q];bloomPass.radius=.48;bloomPass.threshold=.78}cam.aspect=innerWidth/innerHeight;cam.far=q.far*S.dist;cam.updateProjectionMatrix();scene.fog.near=cam.far*.22;scene.fog.far=cam.far*.94;R.toneMappingExposure=THEMES[theme].ex;
 lamps.forEach((l,i)=>{if(!l)return;l.visible=q.lamp>0&&(theme===2||q.fx>=2||i<6);l.intensity=q.lamp*(l.userData.i||0)*(theme===2?1.35:1)});
@@ -1099,9 +1101,23 @@ const WD={rifle:{n:'VANGUARD AR',short:'RIFLE',d:26,r:.09,mag:30,res:120,rec:.01
 smg:{n:'RIPTIDE SMG',short:'SMG',d:17,r:.06,mag:35,res:140,rec:.008,sp:.011,auto:1,pel:1,rl:1.4,rng:90,zoom:60,col:0xffd24a},
 shotgun:{n:'BREAKER SG',short:'SHOTGUN',d:13,r:.85,mag:6,res:36,rec:.06,sp:.05,auto:0,pel:9,rl:2.2,rng:40,zoom:65,col:0xff6a3a},
 sniper:{n:'LONGSHOT SR',short:'SNIPER',d:125,r:1.2,mag:5,res:25,rec:.09,sp:.0004,auto:0,pel:1,rl:2.4,rng:300,zoom:22,col:0xb26bff},
-rocket:{n:'M72 THUNDER',short:'ROCKET',d:180,r:.85,mag:1,res:8,rec:.18,sp:.001,auto:0,pel:1,rl:2.8,rng:130,zoom:58,col:0xff8138,explosive:true}};
+rocket:{n:'M72 THUNDER',short:'ROCKET',d:180,r:.85,mag:1,res:8,rec:.18,sp:.001,auto:0,pel:1,rl:2.8,rng:130,zoom:58,col:0xff8138,explosive:true},
+carbine:{n:'SCOUT-9 CARBINE',short:'CARBINE',d:23,r:.075,mag:28,res:140,rec:.010,sp:.0052,auto:1,pel:1,rl:1.55,rng:150,zoom:48,col:0x68e0ba},
+lmg:{n:'TITAN-60 LMG',short:'LMG',d:20,r:.055,mag:60,res:180,rec:.024,sp:.014,auto:1,pel:1,rl:3.6,rng:155,zoom:62,col:0xffb46d},
+dmr:{n:'SPECTER-7 DMR',short:'DMR',d:82,r:1.0,mag:10,res:70,rec:.16,sp:.0012,auto:0,pel:1,rl:2.1,rng:270,zoom:34,col:0xb99aff}};
 const WK=Object.keys(WD);
-const ownedWeapons=new Set(['rifle','smg','shotgun','sniper']);
+const BUILTIN_CONTENT=[
+{id:'weapon-carbine',category:'weapons',name:'SCOUT-9 CARBINE',subtitle:'LIGHT ASSAULT · 5.56 MM',description:'取り回しを重視した軽量カービン。中距離まで扱いやすく、反動も控えめ。',glyph:'◈',code:'WPN 01',weapons:['carbine']},
+{id:'weapon-lmg',category:'weapons',name:'TITAN-60 LMG',subtitle:'SUSTAINED FIRE · 60 ROUNDS',description:'大容量マガジンを備えた支援用ライトマシンガン。長い連射と引き換えにリロードは遅め。',glyph:'▥',code:'WPN 02',weapons:['lmg']},
+{id:'weapon-dmr',category:'weapons',name:'SPECTER-7 DMR',subtitle:'PRECISION · SEMI AUTO',description:'高威力のセミオート狙撃銃。遠距離の敵を正確に狙うためのマークスマンライフル。',glyph:'⌖',code:'WPN 03',weapons:['dmr']},
+{id:'weapon-rocket',category:'weapons',name:'M72 THUNDER',subtitle:'HEAVY ORDNANCE · EXPLOSIVE',description:'既存のロケットランチャーを解放。爆風で敵や周囲の破壊可能オブジェクトに大きなダメージ。',glyph:'✦',code:'WPN 04',weapons:['rocket']},
+{id:'map-neon',category:'maps',name:'NEON CITY',subtitle:'DOWNTOWN · NIGHTLIFE DISTRICT',description:'高層ビル、ネオン看板、街路樹が並ぶ都市マップ。選択すると次回起動時から使用。',glyph:'▦',code:'MAP 01',map:'metro'},
+{id:'map-harbor',category:'maps',name:'INDUSTRIAL HARBOR',subtitle:'CARGO · INDUSTRIAL WATERFRONT',description:'大型タンク、コンテナ、港湾クレーンが並ぶ工業港湾マップ。選択すると次回起動時から使用。',glyph:'⚓',code:'MAP 02',map:'harbor'},
+{id:'weather-storm',category:'visual',name:'STORM FRONT',subtitle:'WEATHER · HEAVY RAIN',description:'雨粒を濃くし、濡れた路面の反射と水たまりの表現を強化する天候パック。',glyph:'☂',code:'FX 01'},
+{id:'night-circuit',category:'visual',name:'NIGHT CIRCUIT',subtitle:'LIGHTING · NEON GLOW',description:'夜間のネオン発光とブルームを強化。看板や街灯がより鮮やかに見える演出パック。',glyph:'✧',code:'FX 02'}
+];
+const baseWeapons=['rifle','smg','shotgun','sniper'];
+const ownedWeapons=new Set([...baseWeapons,...BUILTIN_CONTENT.filter(c=>installedContentIds.has(c.id)).flatMap(c=>c.weapons||[])]);
 let infiniteAmmo=false, godMode=false, moveMultiplier=1, jumpPower=7.5;
 const gmat=(c,r,m,e)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e||0});
 const GM={met:gmat(0x3a4450,.3,.9),pol:gmat(0x1d2127,.75,.1),wood:gmat(0x7a5232,.7,0),alu:gmat(0x8a95a3,.25,.95),lens:new T.MeshStandardMaterial({color:0x2a7fff,roughness:.05,metalness:.9,emissive:0x0a3a99,transparent:true,opacity:.75}),skin:gmat(0xc99b7c,.7,0),slv:gmat(0x2a3340,.85,0)};
@@ -1118,8 +1134,8 @@ function gunModel(k){
   const optic=(z,scale=1)=>{box(.19*scale,.026,.31*scale,0,.13,z,dark);cyl(.055*scale,.055*scale,.19*scale,0,.205,z,steel,16);cyl(.046*scale,.046*scale,.012,0,.205,z-.1*scale,glass,16);cyl(.046*scale,.046*scale,.012,0,.205,z+.1*scale,dark,16);ring(.055*scale,.008*scale,0,.205,z-.085*scale,alloy);box(.07*scale,.025,.07*scale,0,.27,z,dark)};
   const hands=()=>{const skin=mat(0xb98768,.78,.02),sleeve=mat(0x28323d,.88,.08);const addArm=(a,b,r)=>{const v=new T.Vector3().subVectors(b,a),o=new T.Mesh(new T.CylinderGeometry(r,r*.85,v.length(),10),sleeve);o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());g.add(o)};const palm=new T.Mesh(new T.SphereGeometry(.045,12,10),skin);palm.position.set(0,-.1,.12);g.add(palm);const support=new T.Mesh(new T.SphereGeometry(.047,12,10),skin);support.position.copy(D.lh||V(0,-.04,-.3));g.add(support);addArm(V(.08,-.45,.78),V(0,-.1,.12),.045);addArm(V(-.23,-.46,.63),D.lh||V(0,-.04,-.3),.042)};
   D.lh=V(0,-.04,-.3);
-  if(k==='rifle'||k==='smg'){
-    const isSMG=k==='smg';
+  if(k==='rifle'||k==='smg'||k==='carbine'||k==='lmg'){
+    const isSMG=k==='smg'||k==='carbine';
     box(.105,.115,.43,0,0,.015,steel);box(.092,.045,.35,0,.076,-.015,alloy);
     box(.11,.11,.22,0,-.01,.29,poly,0,0,0);box(.08,.09,.23,0,-.015,.49,rubber,-.13);box(.095,.035,.06,0,-.075,.55,dark);
     box(.07,.13,.085,0,-.12,.11,poly,-.25);box(.025,.09,.05,0,-.18,.17,rubber,-.25);
@@ -1153,7 +1169,7 @@ function gunModel(k){
     for(let i=0;i<4;i++){const o=cyl(.016,.016,.075,-.075,-.02,.08-i*.07,mat(0x9d392c,.35,.55),10);o.rotation.z=Math.PI/2;o.rotation.x=0}
     rail(-.42,.34);box(.035,.06,.05,0,.16,-.78,steel);box(.022,.035,.05,0,.14,.4,alloy);
     D.mag=box(.055,.05,.12,-.075,-.06,.16,dark);D.lh=V(0,-.015,-.48);D.muz=V(0,.025,-.91);
-  }else if(k==='sniper'){
+  }else if(k==='sniper'||k==='dmr'){
     box(.105,.12,.56,0,0,.19,poly);box(.09,.06,.42,0,.035,-.05,steel);
     box(.075,.14,.46,0,-.03,.57,wood,.06);box(.07,.11,.25,0,-.11,.72,rubber,-.2);
     box(.06,.12,.12,0,-.07,.39,poly,-.18);
@@ -1726,7 +1742,7 @@ function applyLanguage(){
 }
 function updateInventory(){
   const el=$('inv');if(!el)return;el.innerHTML='';if(mode===3){el.style.display='none';return}el.style.display='flex';
-  const glyph={rifle:'⌁',smg:'≋',shotgun:'▤',sniper:'⌖',rocket:'✦'};
+  const glyph={rifle:'⌁',smg:'≋',shotgun:'▤',sniper:'⌖',rocket:'✦',carbine:'◈',lmg:'▥',dmr:'⌖'};
   WK.forEach((w,i)=>{if(!ownedWeapons.has(w))return;const slot=document.createElement('div');slot.className='invslot'+(w===cur?' active':'');slot.dataset.glyph=glyph[w]||'◈';
     const key=document.createElement('span');key.className='key';key.textContent='0'+(i+1);
     const name=document.createElement('span');name.textContent=WD[w].short;
