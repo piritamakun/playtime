@@ -777,8 +777,8 @@ const PREMIUM_CLOUD_TEX=(()=>{
 })();
 function premiumVisualUpgrade(){
  const steel=new T.MeshPhysicalMaterial({color:0x697782,map:M.metal.map,bumpMap:M.metal.bumpMap,bumpScale:.03,roughness:.27,metalness:.9,clearcoat:.2,envMapIntensity:1.25});
- const edge=new T.MeshStandardMaterial({color:0x263541,roughness:.38,metalness:.82});
- const shell=new T.MeshStandardMaterial({color:0x1c2e3a,roughness:.28,metalness:.58});
+ const edge=new T.MeshPhysicalMaterial({color:0x263541,map:M.conc.map,bumpMap:M.conc.bumpMap,bumpScale:.06,roughness:.62,metalness:.24,clearcoat:.12,clearcoatRoughness:.55,envMapIntensity:1.05});
+ const shell=new T.MeshPhysicalMaterial({color:0x1c2e3a,map:M.conc.map,bumpMap:M.conc.bumpMap,bumpScale:.085,roughness:.55,metalness:.3,clearcoat:.24,clearcoatRoughness:.28,envMapIntensity:1.2});
  const glowM=new T.MeshStandardMaterial({color:0x39e6ff,emissive:0x1aaacb,emissiveIntensity:.8,roughness:.22,metalness:.5});
  const addBox=(x,y,z,w,h,d,mat,shadow=true)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o};
  // High-detail road paint, access covers, drainage grates and puddles.
