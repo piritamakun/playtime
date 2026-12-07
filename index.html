@@ -215,37 +215,38 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 #bootRecovery h2{font-size:clamp(22px,4vw,32px);letter-spacing:2px;color:#7dfff0;margin-bottom:12px}
 #bootRecovery p{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 18px}
 #bootRecovery button{min-width:220px}
-/* ---------- additional content studio ---------- */
+/* ---------- built-in additional content library ---------- */
 #title #additionalContentButton{display:none;border-color:#ffd36a;color:#ffe9a7;background:linear-gradient(110deg,#2a2111,#26313a);box-shadow:inset 0 0 20px #ffd36a12,0 7px 24px #0008}
 #title #additionalContentButton:hover{background:linear-gradient(110deg,#72551d,#26495a);box-shadow:0 0 24px #ffd36a44}
-#additionalContent{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding:24px 18px 32px;gap:14px}
+#additionalContent{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding:22px 18px 32px;gap:13px}
 #additionalContent h2{font-size:clamp(23px,4vw,34px);letter-spacing:clamp(2px,.6vw,6px);color:#7dfff0}
-#additionalContent>p{max-width:850px;font-size:13px;text-align:center}
-.addon-layout{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:16px;width:min(1120px,96vw);min-height:280px;text-align:left}
-.addon-editor,.addon-list-panel{min-width:0;padding:16px;background:linear-gradient(145deg,#0c1a25ed,#050a10f5);border:1px solid #39e6ff55;box-shadow:0 12px 34px #0008,inset 0 0 25px #39e6ff08}
-.addon-editor{display:flex;flex-direction:column;gap:9px}
-.addon-editor label{font-size:12px;letter-spacing:1px;color:#a8c2ce}
-.addon-editor input,.addon-editor select,.addon-editor textarea{width:100%;min-width:0;padding:10px 12px;background:#030a10;color:#eaffff;border:1px solid #35515f;outline:none;clip-path:none;font:14px 'Segoe UI','Hiragino Sans',sans-serif;letter-spacing:.3px}
-.addon-editor input:focus,.addon-editor select:focus,.addon-editor textarea:focus{border-color:#39e6ff;box-shadow:0 0 12px #39e6ff22}
-.addon-editor textarea{min-height:130px;resize:vertical;line-height:1.65}
-.addon-editor input[type=file]{font-size:11px;padding:8px}
-.addon-editor button,.addon-tools button{min-width:0;padding:10px 14px;font-size:12px;letter-spacing:1px;clip-path:none}
-#addonFeedback{min-height:22px;color:#ffd36a;font-size:12px;white-space:pre-wrap}
-.addon-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;color:#7dfff0;font:700 12px Consolas,monospace;letter-spacing:2px}
-#addonCount{color:#9eb4c0;font-size:11px;letter-spacing:1px}
-#addonList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:10px}
-.addon-card{min-width:0;padding:12px;background:linear-gradient(145deg,#142532,#08121a);border:1px solid #4b718177;box-shadow:inset 0 0 18px #39e6ff08}
-.addon-card img{display:block;width:100%;max-height:150px;object-fit:cover;margin-bottom:9px;border:1px solid #ffffff22}
-.addon-card h3{font-size:16px;color:#f1fbff;overflow-wrap:anywhere;margin:7px 0}
-.addon-card p{font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:#aebfca}
-.addon-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#7dfff0;font:10px Consolas,monospace}
-.addon-delete{min-width:0!important;padding:5px 9px!important;font-size:10px!important;letter-spacing:1px!important;border-color:#a24b58!important;background:#25131a!important;clip-path:none!important}
-.addon-empty{grid-column:1/-1;padding:28px 12px;text-align:center;border:1px dashed #45616e;color:#8197a4;font-size:13px}
-.addon-tools{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;width:min(1120px,96vw)}
-.addon-tools .bk{min-width:160px}
-.addon-import-label{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:10px 14px;background:#12212b;border:1px solid #39e6ff88;color:#fff;cursor:pointer;font-size:12px;letter-spacing:1px}
-#addonImportFile{display:none}
-@media(max-width:760px){#additionalContent{padding:16px 10px 24px}.addon-layout{grid-template-columns:1fr;gap:10px}.addon-editor,.addon-list-panel{padding:12px}.addon-editor textarea{min-height:95px}}
+#additionalContent>p{max-width:900px;font-size:13px;text-align:center}
+.addon-library-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(1120px,96vw);padding:12px 15px;background:linear-gradient(120deg,#122532ed,#09131d);border:1px solid #39e6ff55}
+.addon-library-head strong{font:700 12px Consolas,monospace;letter-spacing:2px;color:#7dfff0}
+.addon-library-head span{font-size:11px;color:#99adb8}
+.addon-filters{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;width:min(1120px,96vw)}
+.addon-filters button{min-width:100px;padding:9px 13px;font-size:11px;letter-spacing:1px;clip-path:none;border-color:#385363;background:#101d27}
+.addon-filters button.active{border-color:#39e6ff;color:#8bfff0;background:#12313b;box-shadow:0 0 18px #39e6ff26}
+#addonCatalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;width:min(1120px,96vw);text-align:left}
+.addon-card{display:flex;flex-direction:column;min-width:0;min-height:218px;padding:15px;background:linear-gradient(145deg,#142532f5,#07121bf5);border:1px solid #45677788;box-shadow:inset 0 0 22px #39e6ff08,0 10px 26px #0006}
+.addon-card.installed{border-color:#52d9c5aa;box-shadow:inset 0 0 24px #38d8c018,0 10px 26px #0006}
+.addon-art{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;margin-bottom:12px;padding:12px 15px;background:radial-gradient(circle at 80% 15%,#39e6ff20,transparent 55%),linear-gradient(135deg,#1a3442,#0c1720);border:1px solid #86bed022}
+.addon-art .glyph{font-size:35px;line-height:1;color:#8af8ef;text-shadow:0 0 20px #39e6ff66}
+.addon-art .code{font:11px Consolas,monospace;letter-spacing:2px;color:#8ba6b5}
+.addon-card h3{font-size:16px;color:#f1fbff;letter-spacing:1px;margin:0 0 6px;overflow-wrap:anywhere}
+.addon-card .subtitle{font:11px Consolas,monospace;letter-spacing:1px;color:#70d8ed;margin-bottom:8px}
+.addon-card p{font-size:12px;line-height:1.65;color:#aebfca;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px}
+.addon-card .addon-action{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.addon-card .addon-action button{min-width:110px;padding:9px 12px;font-size:11px;letter-spacing:1px;clip-path:none}
+.addon-card .addon-action button.install{border-color:#39e6ff99;background:linear-gradient(100deg,#103342,#173b43);color:#8cfff0}
+.addon-card .addon-action button.remove{border-color:#9d5560;background:#25141a;color:#ffb1b8}
+.addon-state{font:10px Consolas,monospace;letter-spacing:1px;color:#9bb2bd}
+.addon-state.on{color:#77edd1}
+#addonFeedback{min-height:22px;width:min(1120px,96vw);font-size:12px;text-align:center;color:#ffd36a;white-space:pre-wrap}
+.addon-bottom-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;width:min(1120px,96vw)}
+.addon-bottom-actions button{min-width:160px;padding:10px 14px;font-size:12px;clip-path:none}
+#addonApplyMap{display:none;border-color:#ffd36a;color:#ffe7aa;background:#2b2415}
+@media(max-width:760px){#additionalContent{padding:14px 9px 22px}.addon-library-head{align-items:flex-start;flex-direction:column}.addon-filters button{min-width:82px}.addon-card{min-height:195px;padding:12px}.addon-bottom-actions button{min-width:140px}}
 </style>
 </head><body>
 <div id="vig"></div><div id="hurt"></div>
@@ -269,24 +270,18 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 <div class="scr" id="title"><h1>NEON DISTRICT</h1><p>TACTICAL FPS — ONLINE CITY ARENA</p><p id="lobbyStatus">P2P AUTO · CONNECTING</p><p id="jstLabel" class="jst-label">日本時間を確認中...</p><p id="mapRotationLabel" class="jst-label">DAILY MAP ROTATION</p><button id="b1">ゲームスタート</button><button id="b2">設定</button><button id="b3">操作方法</button><button id="b4">コード</button><button id="newsButton" type="button">ニュース</button><button id="additionalContentButton" type="button">追加コンテンツ</button></div>
 
 <div class="scr" id="additionalContent">
- <h2>ADDITIONAL CONTENT STUDIO</h2>
- <p>追加コンテンツを自由に登録できます。文章・画像はこのブラウザー内に保存され、ゲーム本体のコードは実行されません。</p>
- <div class="addon-layout">
-  <form class="addon-editor" id="addonForm">
-   <div class="addon-list-head">CREATE CONTENT <span>LOCAL LIBRARY</span></div>
-   <label for="addonTitle">コンテンツ名</label><input id="addonTitle" maxlength="48" required placeholder="例：新しい武器パック">
-   <label for="addonType">コンテンツの種類</label><select id="addonType"><option value="アイテム">アイテム</option><option value="マップ">マップ</option><option value="イベント">イベント</option><option value="ストーリー">ストーリー</option><option value="お知らせ">お知らせ</option><option value="その他">その他</option></select>
-   <label for="addonDescription">内容・説明</label><textarea id="addonDescription" maxlength="1800" required placeholder="追加する内容や設定、特徴などを入力してください"></textarea>
-   <label for="addonImage">画像を添付（任意・自動圧縮）</label><input id="addonImage" type="file" accept="image/png,image/jpeg,image/webp">
-   <button id="addonSave" type="submit">コンテンツを追加</button>
-   <div id="addonFeedback" role="status"></div>
-  </form>
-  <section class="addon-list-panel">
-   <div class="addon-list-head"><span>YOUR CONTENT</span><span id="addonCount">0 ITEMS</span></div>
-   <div id="addonList"><div class="addon-empty">まだコンテンツがありません。左側から追加してください。</div></div>
-  </section>
+ <h2>ADDITIONAL CONTENT</h2>
+ <p>ゲームに最初から収録されている武器・マップ・演出パックを選んで追加できます。追加済みの内容はいつでも外せます。</p>
+ <div class="addon-library-head"><strong>NEON DISTRICT // CONTENT LIBRARY</strong><span id="addonCount">0 / 8 INSTALLED</span></div>
+ <div class="addon-filters">
+  <button type="button" class="active" data-addon-filter="all">すべて</button>
+  <button type="button" data-addon-filter="weapons">武器</button>
+  <button type="button" data-addon-filter="maps">マップ</button>
+  <button type="button" data-addon-filter="visual">環境・演出</button>
  </div>
- <div class="addon-tools"><button id="addonExport" type="button">JSONを書き出す</button><label class="addon-import-label" for="addonImportFile">JSONを読み込む</label><input id="addonImportFile" type="file" accept=".json,application/json"><button id="addonBack" type="button">ロビーへ戻る</button></div>
+ <div id="addonCatalog"></div>
+ <div id="addonFeedback" role="status"></div>
+ <div class="addon-bottom-actions"><button id="addonApplyMap" type="button">選択中のマップを読み込む</button><button id="addonBack" type="button">ロビーへ戻る</button></div>
 </div>
 <div class="scr" id="newsScreen"><h2>NEWS</h2><div class="news-panel"><div class="news-mystery">？？？</div><div class="news-copy">初アプデAdminアビューズ</div><div class="news-stamp">NEON DISTRICT // UPDATE NOTICE</div></div><button id="newsBack" type="button">ロビーへ戻る</button></div>
 <div class="scr" id="modes"><h2>MODE SELECT</h2><button id="m1">通常モード（サバイバル）</button><button id="m2">ウェーブモード（10ウェーブ）</button><button id="friendModeButton" disabled>🔒 フレンドマッチ</button><button id="partyModeButton">パーティーモード</button><button class="bk">戻る</button></div>
