@@ -1181,11 +1181,11 @@ for(const[o,d,lo,hi]of A){if(Math.abs(d)<1e-9){if(o<lo||o>hi)return-1}else{let a
 function los(ax,ay,az,bx2,by,bz){const dx=bx2-ax,dy=by-ay,dz=bz-az;for(const c of C)if(c.y2>.5&&rayBox(ax,ay,az,dx,dy,dz,c,1)>=0)return false;return true}
 /* ---------- audio ---------- */
 let AC=null;function ac(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC&&AC.state=="suspended")AC.resume();return AC}
-function snd(k,v=1){const a=ac();if(!a||S.vol<=0)return;const t=a.currentTime,g=a.createGain();g.connect(a.destination);const vol=S.vol*v;
+function snd(k,v=1){try{const a=ac();if(!a||S.vol<=0)return;const t=a.currentTime,g=a.createGain();g.connect(a.destination);const vol=S.vol*v;
 if(k=='tick'||k=='click'){const o=a.createOscillator();o.type=k=='tick'?'sine':'square';o.frequency.value=k=='tick'?1400:300;g.gain.setValueAtTime(.15*vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g);o.start(t);o.stop(t+.09);return}
 if(k=='voice'||k=='wave'||k=='win'||k=='clear'){const fr=k=='voice'?[rnd(110,170),rnd(70,100)]:k=='wave'?[220,440]:k=='clear'?[440,660]:[523,1046],n=k=='win'?4:1;for(let i=0;i<n;i++){const o=a.createOscillator(),gg=a.createGain(),t1=t+i*.18;o.type=k=='voice'?'sawtooth':'triangle';o.frequency.setValueAtTime(fr[0]*(1+i*.25),t1);o.frequency.exponentialRampToValueAtTime(fr[1]*(1+i*.25),t1+.3);gg.gain.setValueAtTime(.12*vol,t1);gg.gain.exponentialRampToValueAtTime(.001,t1+.35);o.connect(gg);gg.connect(a.destination);o.start(t1);o.stop(t1+.4)}return}
 const d={shot:.12,rifle:.1,smg:.07,shotgun:.35,sniper:.55,rocket:.48,big:.3,boom:.9,hurt:.15,rl:.12,step:.06,land:.12}[k]||.12,n=a.createBuffer(1,a.sampleRate*d,a.sampleRate),b=n.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=(Math.random()*2-1)*Math.pow(1-i/b.length,k=='boom'?1.5:3);
-const s=a.createBufferSource();s.buffer=n;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value={shot:3500,rifle:3200,smg:5200,shotgun:900,sniper:500,rocket:900,big:1500,boom:300,hurt:700,rl:2500,step:450,land:220}[k]||1400;g.gain.value=.5*vol*(k=='rl'||k=='step'?.4:1);s.connect(f);f.connect(g);s.start(t)}
+const s=a.createBufferSource();s.buffer=n;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value={shot:3500,rifle:3200,smg:5200,shotgun:900,sniper:500,rocket:900,big:1500,boom:300,hurt:700,rl:2500,step:450,land:220}[k]||1400;g.gain.value=.5*vol*(k=='rl'||k=='step'?.4:1);s.connect(f);f.connect(g);s.start(t)}catch(audioError){try{addRuntimeError(audioError,'warn','audio')}catch(e){console.warn('Audio disabled:',audioError)}}}
 /* ---------- effects ---------- */
 const PO=[],PO_COUNT=deviceType==='mobile'?72:144,PO_GEOMETRY=new T.BoxGeometry(1,1,1),PO_MATERIAL=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.88,depthWrite:false});
 const PO_INSTANCED=new T.InstancedMesh(PO_GEOMETRY,PO_MATERIAL,PO_COUNT),PO_DUMMY=new T.Object3D();PO_INSTANCED.frustumCulled=false;scene.add(PO_INSTANCED);
@@ -2136,7 +2136,7 @@ function attachMeshConnection(conn){
   conn.on('open',updatePeerStatus);
   conn.on('data',handleGuestPacket);
   conn.on('close',()=>{if(meshConnections.get(peerId)===conn)meshConnections.delete(peerId);updatePeerStatus()});
-  conn.on('error',()=>{if(meshConnections.get(peerId)===conn)meshConnections.delete(peerId);updatePeerStatus()});
+  conn.on('error',err=>{addRuntimeError(err||'Mesh peer connection error','warn','p2p-mesh');if(meshConnections.get(peerId)===conn)meshConnections.delete(peerId);updatePeerStatus()});
   if(conn.open)updatePeerStatus();
 }
 function connectMeshPeer(peerId){
@@ -2183,12 +2183,12 @@ function attachHostConnection(conn){
   hostConnections.set(conn.peer,conn);
   conn.on('open',()=>{try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}updatePeerStatus()});
   conn.on('data',data=>handleHostPacket(data,conn));
-  conn.on('close',()=>removeRemoteByPeer(conn.peer));conn.on('error',()=>removeRemoteByPeer(conn.peer));
+  conn.on('close',()=>removeRemoteByPeer(conn.peer));conn.on('error',err=>{addRuntimeError(err||'Host peer connection error','warn','p2p-host-conn');removeRemoteByPeer(conn.peer)});
   if(conn.open){try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}}
   updatePeerStatus();
 }
 function becomeHost(peer){
-  roomPeer=peer;roomRole='host';hostConn=null;meshConnections.clear();hostConnections.clear();peer.on('connection',attachHostConnection);peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});peer.on('error',e=>{console.warn('PeerJS host error',e);updatePeerStatus()});updatePeerStatus();
+  roomPeer=peer;roomRole='host';hostConn=null;meshConnections.clear();hostConnections.clear();peer.on('connection',attachHostConnection);peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});peer.on('error',e=>{console.warn('PeerJS host error',e);addRuntimeError(e||'PeerJS host error','warn','p2p-host');updatePeerStatus()});updatePeerStatus();
 }
 function connectToHost(){
   if(roomRole!=='guest'||!roomPeer||roomPeer.destroyed||hostConn&&hostConn.open)return;
@@ -2197,7 +2197,7 @@ function connectToHost(){
     conn.on('open',()=>{conn.send({...playerSnapshot(),type:'hello'});conn.send({type:'snapshotRequest'});updatePeerStatus()});
     conn.on('data',handleGuestPacket);
     conn.on('close',()=>{if(hostConn===conn)hostConn=null;updatePeerStatus();scheduleReconnect()});
-    conn.on('error',()=>{if(hostConn===conn)hostConn=null;updatePeerStatus();scheduleReconnect()});
+    conn.on('error',err=>{addRuntimeError(err||'Global host connection error','warn','p2p-global-conn');if(hostConn===conn)hostConn=null;updatePeerStatus();scheduleReconnect()});
   }catch(e){hostConn=null;updatePeerStatus();scheduleReconnect()}
 }
 function scheduleReconnect(){if(netReconnectTimer)clearTimeout(netReconnectTimer);netReconnectTimer=setTimeout(()=>{if(roomRole==='guest'&&!hostConn)connectToHost();if(roomRole==='guest'&&!hostConn)tryBecomeHost()},2800)}
@@ -2212,7 +2212,7 @@ function becomeGuest(){
   let peer;try{peer=new Peer(undefined,{debug:0})}catch(e){roomRole='offline';updatePeerStatus();return}
   peer.on('connection',attachMeshConnection);
   peer.on('open',()=>{roomPeer=peer;roomRole='guest';updatePeerStatus();connectToHost()});
-  peer.on('error',e=>{console.warn('PeerJS guest error',e);if(!roomPeer){roomRole='offline';updatePeerStatus()}});
+  peer.on('error',e=>{console.warn('PeerJS guest error',e);addRuntimeError(e||'PeerJS guest error','warn','p2p-guest');if(!roomPeer){roomRole='offline';updatePeerStatus()}});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
 }
 function initNetwork(){
@@ -2313,11 +2313,12 @@ function createPartyRoom(){
         partyConnections.set(conn.peer,{conn,name:'',playerId:''});
         conn.on('data',packet=>handlePartyHostPacket(packet,conn));
         conn.on('close',()=>{const ent=partyConnections.get(conn.peer);if(ent&&ent.playerId)removePartyPlayer(ent.playerId);partyConnections.delete(conn.peer);sendPartyRoster();});
-        conn.on('error',()=>{const ent=partyConnections.get(conn.peer);if(ent&&ent.playerId)removePartyPlayer(ent.playerId);partyConnections.delete(conn.peer);sendPartyRoster();});
+        conn.on('error',err=>{addRuntimeError(err||'Party member connection error','warn','p2p-party-host');const ent=partyConnections.get(conn.peer);if(ent&&ent.playerId)removePartyPlayer(ent.playerId);partyConnections.delete(conn.peer);sendPartyRoster();});
       });
       showPartyLobby();
     });
     peer.on('error',err=>{
+      addRuntimeError(err||'Party room creation error','warn','p2p-party-create');
       if(settled)return;settled=true;try{peer.destroy()}catch(e){}
       if(attempt<12)setTimeout(()=>tryCreate(attempt+1),120);else partySetFeedback('部屋の作成に失敗しました。PeerJSサーバーへ接続できるか確認してください。');
     });
@@ -2335,9 +2336,9 @@ function joinPartyRoom(code){
     conn.on('open',()=>{conn.send({type:'partyJoin',playerId:playerId||'PLAYER',name:playerId||'PLAYER'});$('partyRoomCode').textContent=partyCode;$('partyStartButton').style.display='none';partySetLobbyStatus('ホストの応答を待っています...');renderPartyRoster([{name:playerId||'PLAYER',host:false}]);show('partyLobby')});
     conn.on('data',handlePartyGuestPacket);
     conn.on('close',()=>{partySetLobbyStatus('部屋との接続が切れました。');$('partyStartButton').style.display='none'});
-    conn.on('error',()=>partySetLobbyStatus('部屋に接続できませんでした。番号を確認してください。'));
+    conn.on('error',err=>{addRuntimeError(err||'Party room connection error','warn','p2p-party-guest');partySetLobbyStatus('部屋に接続できませんでした。番号を確認してください。')});
   });
-  peer.on('error',()=>{if(!partyConn||!partyConn.open)partySetFeedback('P2P接続に失敗しました。部屋番号を確認してください。')});
+  peer.on('error',err=>{addRuntimeError(err||'Party guest peer error','warn','p2p-party-peer');if(!partyConn||!partyConn.open)partySetFeedback('P2P接続に失敗しました。部屋番号を確認してください。')});
 }
 function handlePartyHostPacket(packet,conn){
   if(!packet||typeof packet!=='object')return;
@@ -2443,7 +2444,7 @@ $('langSelect').addEventListener('change',e=>{S.lang=e.target.value==='en'?'en':
 const runtimeErrors=[],runtimeErrorDedupe=new Map();
 function addRuntimeError(message,type='error',source='runtime'){
  try{
-  const raw=String(message&&message.stack?message.stack:message||'Unknown error').slice(0,1400),key=source+':'+raw.slice(0,260),now=Date.now(),prior=runtimeErrorDedupe.get(key);
+  const raw=String(message&&message.stack?message.stack:message&&message.message?message.message:message||'Unknown error').slice(0,1400),key=source+':'+raw.slice(0,260),now=Date.now(),prior=runtimeErrorDedupe.get(key);
   if(prior&&now-prior.ts<2500){prior.count++;prior.ts=now;if(prior.el)prior.el.textContent='['+prior.time+'] '+type.toUpperCase()+' / '+source+' ×'+prior.count+' : '+raw.slice(0,700);return}
   const rec={message:raw,type,source,ts:new Date(now).toLocaleTimeString('ja-JP'),count:1};runtimeErrors.push(rec);if(runtimeErrors.length>60)runtimeErrors.shift();
   const feed=$('devErrorFeed');let row=null;
@@ -2457,7 +2458,7 @@ function buildDiagnosticReport(){
  const gl=R&&R.getContext?R.getContext():null,debug=gl&&gl.getExtension?gl.getExtension('WEBGL_debug_renderer_info'):null,mem=performance&&performance.memory?{usedJSHeapSize:performance.memory.usedJSHeapSize,totalJSHeapSize:performance.memory.totalJSHeapSize}:null;
  let renderer='unknown',vendor='unknown',webgl='unknown';
  try{if(gl){renderer=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);vendor=debug?gl.getParameter(debug.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR);webgl=gl.getParameter(gl.VERSION)}}catch(e){}
- return JSON.stringify({game:'NEON DISTRICT',capturedAt:new Date().toISOString(),userAgent:navigator.userAgent,device:{type:deviceType,cores:navigator.hardwareConcurrency||null,memoryGB:navigator.deviceMemory||null,viewport:{width:innerWidth,height:innerHeight},pixelRatio:devicePixelRatio||1},graphics:{quality:S.q,dynamicScale:typeof dyn==='number'?dyn:null,fps:lastMeasuredFps,renderer,vendor,webgl,drawCalls:R&&R.info&&R.info.render?R.info.render.calls:null,triangles:R&&R.info&&R.info.render?R.info.render.triangles:null,geometries:R&&R.info&&R.info.memory?R.info.memory.geometries:null,textures:R&&R.info&&R.info.memory?R.info.memory.textures:null},runtime:{state:typeof state==='string'?state:'unknown',mode:typeof mode==='number'?mode:null,roomRole:typeof roomRole==='string'?roomRole:'unknown',remotePlayers:typeof remotePlayers!=='undefined'?remotePlayers.size:null,enemies:typeof enemies!=='undefined'?enemies.length:null},memory:mem,errors:runtimeErrors.slice(-20)},null,2);
+ return JSON.stringify({game:'NEON DISTRICT',capturedAt:new Date().toISOString(),userAgent:navigator.userAgent,device:{type:deviceType,cores:navigator.hardwareConcurrency||null,memoryGB:navigator.deviceMemory||null,viewport:{width:innerWidth,height:innerHeight},pixelRatio:devicePixelRatio||1},graphics:{quality:S.q,dynamicScale:typeof dyn==='number'?dyn:null,fps:lastMeasuredFps,renderer,vendor,webgl,drawCalls:R&&R.info&&R.info.render?R.info.render.calls:null,triangles:R&&R.info&&R.info.render?R.info.render.triangles:null,geometries:R&&R.info&&R.info.memory?R.info.memory.geometries:null,textures:R&&R.info&&R.info.memory?R.info.memory.textures:null},network:{roomRole:typeof roomRole==='string'?roomRole:'unknown',globalHostPeers:typeof hostConnections!=='undefined'?hostConnections.size:null,globalMeshPeers:typeof meshConnections!=='undefined'?meshConnections.size:null,partyPeers:typeof partyConnections!=='undefined'?partyConnections.size:null,partyHost:typeof partyIsHost==='boolean'?partyIsHost:null},runtime:{state:typeof state==='string'?state:'unknown',mode:typeof mode==='number'?mode:null,remotePlayers:typeof remotePlayers!=='undefined'?remotePlayers.size:null,enemies:typeof enemies!=='undefined'?enemies.length:null},memory:mem,errors:runtimeErrors.slice(-20)},null,2);
 }
 async function copyDiagnostics(){
  const report=buildDiagnosticReport();
