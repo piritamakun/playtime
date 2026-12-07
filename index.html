@@ -631,6 +631,24 @@ function facadeDetail(cx,cz,w,d,h=5,color=0x39e6ff){
      addBox(x,h/2,back-side*.105,.075,h-.3,.09,trim,false);
    }
  }
+ // Side elevations receive separate cladding panels and shadow gaps.
+ for(const face of [-1,1]){
+  const x=cx+face*(w/2+.285),innerX=cx-face*(w/2+.285);
+  for(let i=0;i<sideCount;i++){
+   const z=cz-d*.34+i*(d*.68/Math.max(1,sideCount-1)),ww=Math.min(1.9,d*.17);
+   for(const y of [.55,2.93]){
+    addBox(x,y,z,.075,.19,ww,dark,false);
+    addBox(x+face*.045,y+.015,z,.025,.105,ww-.12,concrete,false);
+   }
+   addBox(innerX,.50,z,.07,.16,ww-.1,dark,false);
+  }
+  for(let i=0;i<=sideCount;i++){
+   const z=cz-d*.42+i*(d*.84/Math.max(1,sideCount));
+   addBox(x,h/2,z,.055,h-.42,.045,edge,false);
+  }
+  addBox(x,.92,cz,.085,.86,Math.min(1.2,d*.18),FACADE_FRAME,false);
+  addBox(x+face*.052,.92,cz,.025,.68,Math.min(.95,d*.14),dark,false);
+ }
  // Slim sunshades cast subtle shadows over the glazed openings.
  for(const side of [-1,1])for(let i=0;i<5;i++){
    const x=cx-w*.4+i*w*.2,z=cz+side*(d/2+.43);
@@ -650,7 +668,9 @@ function facadeDetail(cx,cz,w,d,h=5,color=0x39e6ff){
    addBox(x,h+1.23,z,.95,.08,1.06,trim,false);
    for(let k=0;k<6;k++)addBox(x-.72+k*.29,h+.73,z+.72,.045,.7,.07,trim,false);
    addBox(x,h+1.25,z,1.35,.08,.09,accent,false);
-   const fan=new T.Mesh(new T.CylinderGeometry(.29,.29,.055,16),trim);fan.position.set(x,h+1.31,z);fan.castShadow=true;scene.add(fan);
+   const fan=new T.Mesh(new T.CylinderGeometry(.29,.29,.055,24),trim);fan.position.set(x,h+1.31,z);fan.castShadow=true;scene.add(fan);
+    for(let blade=0;blade<4;blade++){const rotor=addBox(x,h+1.35,z,.075,.025,.43,edge,false);rotor.rotation.y=blade*Math.PI/2}
+    const fanHub=new T.Mesh(new T.SphereGeometry(.085,12,8),accent);fanHub.position.set(x,h+1.37,z);scene.add(fanHub);
  }
  // Vent stacks and service conduits along the back edge.
  for(let i=0;i<3;i++){
