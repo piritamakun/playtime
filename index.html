@@ -2056,7 +2056,9 @@ function upsertRemotePlayer(data){
   const crown=!!data.crown,key=id+'|'+crown;if(p.labelKey!==key){p.label.material.map.dispose();p.label.material.map=makeNameTexture(id,crown);p.label.material.needsUpdate=true;p.labelKey=key;p.crown=crown}
   playerStates.set(id,{...data,playerId:id});updatePeerStatus();
 }
+const seenChatIds=new Set();
 function renderRoomChat(packet){
+  if(packet&&packet._id){if(seenChatIds.has(packet._id))return;seenChatIds.add(packet._id);if(seenChatIds.size>1200)seenChatIds.delete(seenChatIds.values().next().value)}
   const id=Array.from(String(packet.playerId||'PLAYER')).slice(0,16).join(''),text=String(packet.text||'').slice(0,240),feed=$('friendChatFeed');
   const line=document.createElement('div');line.className='friend-chat-line';const who=document.createElement('b');who.textContent=(packet.crown?'♛ ':'')+id;const body=document.createElement('span');body.textContent=text;line.append(who,body);feed.appendChild(line);while(feed.children.length>90)feed.removeChild(feed.firstChild);feed.scrollTop=feed.scrollHeight;
   showNetworkMessage((packet.crown?'♛ ':'')+id,text);
@@ -2095,7 +2097,7 @@ function handleHostPacket(packet,conn){
     if(packet.playerId){conn.__playerId=Array.from(String(packet.playerId)).slice(0,16).join('');upsertRemotePlayer(packet)}
     broadcastFromHost(packet,conn.peer);if(packet.type==='hello'||packet.type==='rename')broadcastPeerRoster();return;
   }
-  if(packet.type==='chat'){renderRoomChat(packet);broadcastFromHost(packet,conn.peer);return}
+  if(packet.type==='chat'){renderRoomChat(packet);const delivered=broadcastFromHost(packet,conn.peer);try{conn.send({type:'chatDelivery',id:packet._id,count:delivered+2})}catch(e){}return}
   if(packet.type==='devObject'){receiveDeveloperObject(packet,conn,false);return}
   if(packet.type==='unlockFriend'||packet.type==='lockFriend'){
     applyFriendUnlocked(packet.type==='unlockFriend');broadcastFromHost({type:packet.type,playerId:packet.playerId,crown:!!packet.crown,ts:Date.now()},conn.peer);return;
@@ -2116,6 +2118,7 @@ function handleGuestPacket(packet){
   if(packet.type==='rename'&&packet.previousId){const old=String(packet.previousId).slice(0,16),p=remotePlayers.get(old);if(p){scene.remove(p.g);p.label.material.map.dispose();remotePlayers.delete(old)}playerStates.delete(old)}
   if(packet.type==='state'||packet.type==='hello'||packet.type==='rename'){upsertRemotePlayer(packet);return}
   if(packet.type==='chat'){renderRoomChat(packet);return}
+  if(packet.type==='chatDelivery'){consoleLog('メッセージは自分を含め '+Number(packet.count||1)+' 人の画面に配信されました。','ok');return}
   if(packet.type==='devObject'){receiveDeveloperObject(packet,null,false);return}
   if(packet.type==='unlockFriend'||packet.type==='lockFriend'){applyFriendUnlocked(packet.type==='unlockFriend');return}
   if(packet.type==='weather'){setRainState(!!packet.rain,Number(packet.duration)||0);return}
@@ -2167,7 +2170,7 @@ function initNetwork(){
 function sendRoomPacket(packet){
   if(!packet)return 0;
   if(roomRole==='host'){
-    if(packet.type==='chat')renderRoomChat(packet);
+    /* chat self-echo is rendered by sendRoomChat */
     if(packet.type==='unlockFriend'||packet.type==='lockFriend'){applyFriendUnlocked(packet.type==='unlockFriend');}
     return [...hostConnections.values()].filter(c=>c&&c.open).length?broadcastFromHost(packet,null):0;
   }
@@ -2186,9 +2189,9 @@ function sendLocalPlayerState(){
   if(roomRole==='host')broadcastFromHost(packet,null);else sendRoomPacket(packet);
 }
 function sendRoomChat(raw){
-  const text=String(raw||'').trim();if(!text)return;if(text.length>240){consoleLog('メッセージは240文字以内にしてください。','err');return}
-  const packet={type:'chat',playerId:playerId||'PLAYER',crown:!!consoleUnlocked,text,ts:Date.now()};
-  if(roomRole==='host'){renderRoomChat(packet);broadcastFromHost(packet,null)}else{renderRoomChat(packet);const sent=sendRoomPacket(packet);if(!sent)consoleLog('P2P接続待ちです。接続後に全員へ送信されます。','info')}
+ const text=String(raw||'').trim();if(!text)return;if(text.length>240){consoleLog('ECHAT01: メッセージは240文字以内にしてください。','err');return}
+ const packet={type:'chat',playerId:playerId||'PLAYER',crown:!!consoleUnlocked,text,ts:Date.now(),_id:'chat-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))};renderRoomChat(packet);
+ let delivered=0;if(roomRole==='host'){delivered=broadcastFromHost(packet,null);consoleLog('自分を含め '+(delivered+1)+' 人の画面に表示しました。','ok')}else{delivered=sendRoomPacket(packet);consoleLog(delivered?'自分の画面に表示済み。配信先へ送信中です。':'自分の画面にのみ表示しました。P2P未接続です。',delivered?'ok':'warn')}
 }
 function updateCodeGutter(){const ta=$('consoleCommand'),g=$('codeGutter');if(!ta||!g)return;const n=Math.max(1,ta.value.split('\n').length);g.textContent=Array.from({length:n},(_,i)=>i+1).join('\n');g.scrollTop=ta.scrollTop}
 function normalizePlayerId(value){return Array.from(String(value||'').normalize('NFC').trim()).filter(ch=>/[\p{L}\p{N}_\- ー]/u.test(ch)).slice(0,16).join('').trim()}
@@ -2290,7 +2293,7 @@ function handlePartyHostPacket(packet,conn){
   if(packet.type==='partyLeave'){const ent=partyConnections.get(conn.peer);if(ent&&ent.playerId)removePartyPlayer(ent.playerId);partyConnections.delete(conn.peer);sendPartyRoster();return}
   if(packet.type==='partyRename'){const ent=partyConnections.get(conn.peer);if(ent){const old=ent.playerId;const next=Array.from(String(packet.playerId||packet.name||old)).slice(0,16).join('');if(old&&old!==next){removePartyPlayer(old);broadcastParty({type:'partyRename',oldId:old,playerId:next,name:next},conn.peer)}ent.playerId=next;ent.name=Array.from(String(packet.name||next)).slice(0,16).join('');partyConnections.set(conn.peer,ent);sendPartyRoster()}return}
   if(packet.type==='state'){upsertRemotePlayer(packet);broadcastParty(packet,conn.peer);return}
-  if(packet.type==='chat'){renderRoomChat(packet);broadcastParty(packet,conn.peer);return}
+  if(packet.type==='chat'){renderRoomChat(packet);const delivered=broadcastParty(packet,conn.peer);try{conn.send({type:'chatDelivery',id:packet._id,count:delivered+2})}catch(e){}return}
   if(packet.type==='devObject'){receiveDeveloperObject(packet,conn,true);return}
 }
 function removePartyPlayer(id){
@@ -2309,6 +2312,7 @@ function handlePartyGuestPacket(packet){
   if(packet.type==='partyRename'){if(packet.oldId)removePartyPlayer(packet.oldId);return}
   if(packet.type==='state'){upsertRemotePlayer(packet);return}
   if(packet.type==='chat'){renderRoomChat(packet);return}
+  if(packet.type==='chatDelivery'){consoleLog('パーティーメッセージは自分を含め '+Number(packet.count||1)+' 人の画面に配信されました。','ok');return}
   if(packet.type==='devObject'){receiveDeveloperObject(packet,null,true);return}
 }
 function startPartyMatch(){
@@ -2324,9 +2328,9 @@ function leavePartyRoom(returnToModes=true){
   if(returnToModes)show('modes');
 }
 function sendPartyChat(raw){
-  const text=String(raw||'').trim();if(!text)return;if(text.length>240){consoleLog('メッセージは240文字以内にしてください。','err');return}
-  const packet={type:'chat',playerId:playerId||'PLAYER',crown:!!consoleUnlocked,text,ts:Date.now()};renderRoomChat(packet);
-  if(partyIsHost)broadcastParty(packet,null);else if(partyConn&&partyConn.open)try{partyConn.send(packet)}catch(e){}else consoleLog('パーティーの接続がありません。','err');
+ const text=String(raw||'').trim();if(!text)return;if(text.length>240){consoleLog('ECHAT02: メッセージは240文字以内にしてください。','err');return}
+ const packet={type:'chat',playerId:playerId||'PLAYER',crown:!!consoleUnlocked,text,ts:Date.now(),_id:'party-chat-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))};renderRoomChat(packet);
+ if(partyIsHost){const n=broadcastParty(packet,null);consoleLog('自分を含め '+(n+1)+' 人の画面に表示しました。','ok')}else if(partyConn&&partyConn.open){try{partyConn.send(packet);consoleLog('自分の画面に表示済み。ホスト経由で配信中です。','ok')}catch(e){consoleLog('パーティー送信に失敗しました。','err')}}else consoleLog('自分の画面にのみ表示しました。パーティー接続先がありません。','warn');
 }
 function updatePartyChatHeader(){const el=$('friendChatHead').firstElementChild;if(el)el.textContent=mode===4?'PARTY MATCH // CHAT':'FRIEND MATCH // CHAT'}
 
