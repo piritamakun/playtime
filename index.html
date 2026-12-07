@@ -1932,7 +1932,11 @@ function applyFriendUnlocked(value){friendUnlocked=!!value;try{if(friendUnlocked
 function updatePeerStatus(){
  const count=roomRole==='host'?[...hostConnections.values()].filter(c=>c&&c.open).length:((hostConn&&hostConn.open)?1:0)+[...meshConnections.values()].filter(c=>c&&c.open).length;
  let label='CONNECTING';
- if(roomRole==='host')label='HOST READY';
+ if(roomRole==='host'){
+  if(netState==='reconnecting')label='RECONNECTING';
+  else if(netState==='timeout')label='TIMEOUT';
+  else label='HOST READY';
+ }
  else if(roomRole==='guest'){
   if(hostConn&&hostConn.open)label='CONNECTED';
   else if(count>0)label='MESH CONNECTED';
@@ -2036,6 +2040,7 @@ function connectToHost(){
  conn.on('open',()=>{
   if(hostConn!==conn)return;
   if(netHostTimeout){clearTimeout(netHostTimeout);netHostTimeout=null}
+  if(netReconnectTimer){clearTimeout(netReconnectTimer);netReconnectTimer=null}
   netRetryCount=0;
   try{conn.send({...playerSnapshot(),type:'hello'});conn.send({type:'snapshotRequest'})}
   catch(e){addRuntimeError(e,'warn','p2p-initial-packet')}
@@ -2136,7 +2141,9 @@ function becomeGuest(reason){
    settled=true;
    if(netPeerTimeout){clearTimeout(netPeerTimeout);netPeerTimeout=null}
   }
-  roomPeer=peer;roomRole='guest';netRetryCount=0;
+  roomPeer=peer;roomRole='guest';
+  if(netReconnectTimer){clearTimeout(netReconnectTimer);netReconnectTimer=null}
+  netRetryCount=0;
   setNetworkState('searching',reason||'共有ホストを検索しています');
   connectToHost();
  });
