@@ -2,7 +2,7 @@
 <meta name="application-name" content="NEON DISTRICT">
 <meta name="theme-color" content="#09121b">
 <meta name="description" content="NEON DISTRICT - standalone single-file browser FPS game">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>
 *{box-sizing:border-box;margin:0}body{background:#0b0f14;color:#e8f0f5;font-family:'Segoe UI','Hiragino Sans',sans-serif;overflow:hidden;user-select:none}
 canvas{display:block}
@@ -89,6 +89,7 @@ button:hover{background:#ff4655}
 #consoleWindow{left:4vw;top:5vh;width:min(1050px,92vw);height:min(800px,90vh);border:1px solid #45edffb5;background:#060a0e;box-shadow:0 24px 100px #000f,0 0 35px #00d5ff28}
 #consoleHead{background:linear-gradient(90deg,#111e29,#0a1017);border-bottom:1px solid #39e6ff66;padding:12px 16px}
 #consoleHead strong{font-size:16px;text-shadow:0 0 12px #39e6ff77}
+#devErrorFeed{max-height:125px;min-height:42px;overflow:auto;padding:8px;background:#03070b;border:1px solid #304653;color:#8ca3af;font:11px/1.5 Consolas,monospace}.dev-error-empty{color:#6e8a98}.dev-error-line{padding:3px 0;border-bottom:1px solid #ffffff12;overflow-wrap:anywhere}.dev-error-line.error{color:#ff818a}.dev-error-line.warn{color:#ffd17c}.dev-error-line.info{color:#8de8d9}
 #consoleBody{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(280px,.78fr);grid-template-rows:auto 1fr;gap:14px;padding:16px;overflow:auto}
 #consoleLog{display:none!important}
 #consoleBody>.console-status{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#0a141d;border:1px solid #273e4b;color:#99abb7;font-size:11px;letter-spacing:1px}
@@ -130,7 +131,7 @@ button:hover{background:#ff4655}
 #bl{padding:10px 12px;background:linear-gradient(90deg,#050b12c9,#111a20a8);border-left:2px solid #ff4655;backdrop-filter:blur(6px)}
 #tr{padding:9px 12px;background:#050b128c;border-right:2px solid #39e6ff;backdrop-filter:blur(6px)}
 @media(max-width:760px){#consoleBody{grid-template-columns:1fr;grid-template-rows:auto auto auto}#consoleEditorBlock,#consoleMessageBlock{grid-column:1;grid-row:auto}#consoleMessage{min-height:120px}#friendChat{width:46vw;min-width:230px;right:8px;top:8px;height:42vh}#inv{max-width:96vw;gap:4px;padding:5px}.invslot{min-width:70px;width:18vw;height:52px;padding:5px;grid-template-columns:20px 1fr;gap:2px 4px}.invslot:before{width:19px;height:24px;font-size:13px}.invslot>span:nth-child(2){font-size:8px}.invslot .ammo{font-size:8px}#idSetup input{width:86vw}}
-@media(max-width:480px){#friendChat{width:58vw;min-width:210px;height:38vh}#consoleWindow{left:2vw;top:2vh;width:96vw;height:96vh}#consoleHead strong{font-size:11px}#consoleHead span{font-size:9px}}
+@media(max-width:480px){body{overscroll-behavior:none}#friendChat{width:92vw;min-width:0;max-width:92vw;height:34vh;right:4vw;top:5px}#consoleWindow{left:2vw;top:2vh;width:96vw;height:96vh;max-height:96dvh}#consoleHead strong{font-size:11px}#consoleHead span{font-size:9px}#consoleBody{padding:8px;gap:8px}#consoleEditorBlock,#consoleMessageBlock{padding:8px}.editor-shell{min-height:170px}#consoleCommand{min-height:170px;font-size:12px}#consoleMessage{min-height:90px}#inv{bottom:calc(12px + env(safe-area-inset-bottom));width:96vw;overflow-x:auto;justify-content:flex-start}#bl{bottom:calc(86px + env(safe-area-inset-bottom));width:54vw}#hpt{font-size:25px}#mm{width:112px;height:112px;left:10px;top:72px}#br{bottom:calc(86px + env(safe-area-inset-bottom))}button,select{min-width:min(220px,82vw);font-size:15px;padding:11px 14px}.scr{padding:16px;overflow:auto;max-height:100dvh;justify-content:flex-start;padding-top:8vh}}
 
 
 /* ---------- third-person, party rooms, flight and improved collision feedback ---------- */
@@ -294,7 +295,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
       <button id="partyJoinButton" type="button">部屋に参加</button>
     </div>
     <div id="partyCreatePanel" style="display:none;flex-direction:column;align-items:center;gap:10px;width:100%">
-      <p>部屋を作成すると、あなたがホストになります</p><button id="partyCreateButton" type="button">4桁の部屋を作成</button>
+      <p>部屋を作成すると、あなたがホストになります</p><label for="partyBuildingChoice">マッチで使う建物（ホスト専用）</label><select id="partyBuildingChoice"><option value="glass">GLASS TOWER / ガラス高層ビル</option><option value="industrial">INDUSTRIAL DEPOT / 工業施設</option></select><button id="partyCreateButton" type="button">4桁の部屋を作成</button>
     </div>
     <p id="partyFeedback"></p>
   </div><button class="bk">戻る</button>
@@ -318,7 +319,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 
 <div class="scr" id="codeGate"><h2 id="codeGateTitle">ACCESS CODE</h2><p>コードを入力してください</p><input id="accessCode" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="••••••"><div id="accessMsg"></div><button id="accessSubmit">認証</button><button class="bk">戻る</button></div>
 <div id="consoleWindow" aria-label="Game command console">
-  <div id="consoleHead"><div><strong>NEON DISTRICT // DEVELOPER CONSOLE</strong><br><span>CODE EDITOR · K : SHOW / HIDE</span></div><div id="peerStatus">P2P AUTO: CONNECTING</div><button id="consoleClose" type="button">閉じる</button></div>
+  <div id="consoleHead"><div><strong>NEON DISTRICT // DEVELOPER CONSOLE</strong><br><span>CODE EDITOR · P : SHOW / HIDE</span></div><div id="peerStatus">P2P AUTO: CONNECTING</div><button id="consoleClose" type="button">閉じる</button></div>
   <div id="consoleBody">
     <div class="console-status"><span>LOCAL PLAYER: <b id="consolePlayerId">PLAYER</b></span><span id="commandStatus">コマンドを入力してください</span></div>
     <section id="consoleEditorBlock">
@@ -328,7 +329,7 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 // 例: 雨を降らせる
 // 例: 自分にロケランを与える
 "></textarea></div>
-      <div class="editor-footer"><span>UTF-8 · COMMAND MODE</span><span>CTRL + ENTER : RUN</span></div>
+      <div class="editor-footer"><span>UTF-8 · COMMAND MODE</span><span>CTRL + ENTER / P : CONSOLE</span></div><div id="devErrorFeed" aria-live="polite"><div class="dev-error-empty">ERROR MONITOR // エラーはまだありません</div></div>
       <div class="console-actions"><button id="runCommand" type="button">コード実行</button><button id="showHelp" type="button">コマンド一覧</button></div>
     </section>
     <section id="consoleMessageBlock">
@@ -1580,6 +1581,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&consoleVisible){closeConsole();e.preventDefault();return}
   if(e.code==='Escape'&&state==='play'){pause();e.preventDefault();return}
   if(e.target&&e.target.closest&&e.target.closest('#friendChat'))return;
+  if(e.code==='KeyP'&&!typing){toggleConsole();e.preventDefault();return}
   if(e.code==='KeyK'&&!typing){toggleConsole();e.preventDefault();return}
   if(typing||consoleVisible)return;
   if(e.code==='KeyV'&&state==='play'){toggleViewMode();e.preventDefault();return}
@@ -1917,7 +1919,7 @@ function createPlayerAvatar(id,crown=false){
     dark:new T.MeshStandardMaterial({color:0x0d151d,roughness:.74,metalness:.28}),
     cloth:new T.MeshStandardMaterial({color:0x18232e,roughness:.9,metalness:.08}),
     skin:new T.MeshStandardMaterial({color:0xc99574,roughness:.72}),
-    visor:new T.MeshStandardMaterial({color:0x071d2d,roughness:.12,metalness:.88,emissive:0x087a9b,emissiveIntensity:.8}),
+    visor:new T.MeshPhysicalMaterial({color:0x071d2d,roughness:.12,metalness:.42,transparent:true,opacity:.38,clearcoat:1,clearcoatRoughness:.05,emissive:0x063d4b,emissiveIntensity:.22,depthWrite:false}),
     trim:new T.MeshStandardMaterial({color:0x39e6ff,roughness:.26,metalness:.65,emissive:0x087d91,emissiveIntensity:.8}),
     gold:new T.MeshStandardMaterial({color:0xd2a34a,roughness:.24,metalness:.9}),
     rubber:new T.MeshStandardMaterial({color:0x080d12,roughness:.94,metalness:.04})
@@ -1965,8 +1967,13 @@ function createPlayerAvatar(id,crown=false){
   mesh(new T.BoxGeometry(.11,.32,.1),mats.gold,.13,1.4,-.48);
   cylinder(mats.trim,new T.Vector3(.18,1.5,-.35),new T.Vector3(.18,1.85,-.35),.018,.018,8);
   // Helmet, cheek guards, visor and illuminated brow.
-  sphere(mats.skin,0,1.89,0,.19,.22,.17);
-  sphere(mats.dark,0,2.02,0,.235,.22,.205);
+  sphere(mats.skin,0,1.91,.025,.19,.22,.17);
+  sphere(mats.skin,0,1.835,.145,.145,.105,.085);
+  sphere(mats.skin,0,1.91,.194,.034,.052,.035);
+  const eyeWhite=new T.MeshStandardMaterial({color:0xe7e0d5,roughness:.38}),iris=new T.MeshStandardMaterial({color:0x263f4b,roughness:.3}),mouth=new T.MeshStandardMaterial({color:0x563a35,roughness:.85});
+  for(const side of [-1,1]){sphere(eyeWhite,side*.071,1.968,.175,.038,.024,.014);sphere(iris,side*.071,1.968,.188,.014,.018,.008);mesh(new T.BoxGeometry(.075,.018,.025),mats.dark,side*.071,2.006,.168,[1,1,1],[0,0,side*-.08]);sphere(mats.skin,side*.14,1.88,.09,.045,.065,.045)}
+  mesh(new T.BoxGeometry(.09,.012,.012),mouth,0,1.855,.22);
+  sphere(mats.dark,0,2.02,-.005,.235,.22,.205);
   mesh(new T.BoxGeometry(.43,.12,.35),mats.armor2,0,2.1,-.005);
   mesh(new T.BoxGeometry(.32,.13,.045),mats.visor,0,1.98,.164);
   mesh(new T.BoxGeometry(.34,.035,.04),mats.trim,0,2.055,.18);
@@ -2282,7 +2289,7 @@ on('accessSubmit',()=>{
   additionalContentUnlocked=true;try{localStorage.setItem('nd_additional_content_unlocked','1')}catch(e){}
   updateAdditionalContentButton();$('accessMsg').textContent='';$('accessCode').value='';show('title');msg('追加コンテンツ機能を解放しました');return;
  }
- if(code==='140923'){
+ if(code==='開発者コンソール起動'||code==='140923'){
   consoleUnlocked=true;try{localStorage.setItem('nd_console_unlocked','1')}catch(e){}
   refreshLocalAvatar();sendLocalPlayerState();show('title');openConsole();return;
  }
@@ -2298,6 +2305,14 @@ on('partyJoinChoice',()=>{$('partyJoinPanel').style.display='flex';$('partyCreat
 
 $('langSelect').addEventListener('change',e=>{S.lang=e.target.value==='en'?'en':'ja';applyLanguage()});
 
+const runtimeErrors=[];
+function addRuntimeError(message,type='error',source='runtime'){
+ const rec={message:String(message||'Unknown error').slice(0,700),type,source,ts:new Date().toLocaleTimeString('ja-JP')};runtimeErrors.push(rec);if(runtimeErrors.length>40)runtimeErrors.shift();
+ const feed=$('devErrorFeed');if(feed){if(feed.querySelector('.dev-error-empty'))feed.replaceChildren();const row=document.createElement('div');row.className='dev-error-line '+(type==='error'?'error':type==='warn'?'warn':'info');row.textContent='['+rec.ts+'] '+type.toUpperCase()+' / '+source+' : '+rec.message;feed.appendChild(row);feed.scrollTop=feed.scrollHeight}
+ if(type==='error')consoleLog('ERROR MONITOR: '+rec.message,'err');
+}
+window.addEventListener('error',e=>addRuntimeError((e.message||'Script error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:''),'error','window'));
+window.addEventListener('unhandledrejection',e=>addRuntimeError(e.reason&&e.reason.stack?e.reason.stack:e.reason,'error','promise'));
 function bootStep(label,fn){try{fn()}catch(err){console.error('NEON DISTRICT startup step failed:',label,err);reportBootFailure('起動処理で問題が発生しました：'+label,err)}}
 bootStep('街の生成',buildWorld);
 bootStep('移動・衝突データ',gbuild);
