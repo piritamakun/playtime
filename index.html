@@ -382,9 +382,9 @@ if(deviceType!=='pc'&&deviceType!=='mobile'){
 try{if(localStorage.getItem('nd_graphics_boost_v1')!=='1'){if(deviceType==='pc')S.q=3;else if(deviceType==='mobile')S.q=Math.min(2,S.q);localStorage.setItem('nd_graphics_boost_v1','1');save()}}catch(e){}
 try{if(localStorage.getItem('nd_graphics_boost_v2')!=='1'){if(deviceType==='pc')S.q=3;else if(deviceType==='mobile')S.q=2;localStorage.setItem('nd_graphics_boost_v2','1');save()}}catch(e){}
 try{if(localStorage.getItem('nd_graphics_boost_v3')!=='1'){S.q=deviceType==='mobile'?2:3;localStorage.setItem('nd_graphics_boost_v3','1');save()}}catch(e){}
-try{if(localStorage.getItem('nd_graphics_safe_v4')!=='1'){
- S.q=deviceType==='mobile'?1:2;
- localStorage.setItem('nd_graphics_safe_v4','1');
+try{if(localStorage.getItem('nd_graphics_max_v5')!=='1'){
+ S.q=deviceType==='mobile'?2:3;
+ localStorage.setItem('nd_graphics_max_v5','1');
  save();
 }}catch(e){S.q=deviceType==='mobile'?1:2;}
 let friendUnlocked=false;try{friendUnlocked=localStorage.getItem('nd_friend_unlocked')==='1'}catch(e){}
@@ -403,7 +403,7 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(75,1,.05,520);scene.add(ca
 let composer=null,bloomPass=null;
 try{if(T.EffectComposer&&T.RenderPass&&T.UnrealBloomPass){composer=new T.EffectComposer(R);composer.addPass(new T.RenderPass(scene,cam));bloomPass=new T.UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.72,.58,.74);composer.addPass(bloomPass)}}catch(e){composer=null;bloomPass=null}
 const hemi=new T.HemisphereLight(0xb9d9ff,0x332b25,.92),sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(hemi,sun,sun.target);
-const sc=sun.shadow.camera;sc.left=sc.bottom=-58;sc.right=sc.top=58;sc.near=.5;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.026;sun.shadow.radius=3.2;
+const sc=sun.shadow.camera;sc.left=sc.bottom=-58;sc.right=sc.top=58;sc.near=.5;sc.far=220;sc.updateProjectionMatrix();sun.shadow.bias=-.00018;sun.shadow.normalBias=.018;sun.shadow.radius=2.4;
 const QS=[{sh:0,pc:.25,far:130,fx:0,pr:.86,lamp:0},{sh:1024,pc:.72,far:210,fx:1,pr:1.1,lamp:.75},{sh:2048,pc:1.25,far:305,fx:2,pr:1.5,lamp:1.25},{sh:4096,pc:2.25,far:500,fx:3,pr:Math.min(devicePixelRatio||1,2.15),lamp:2.0}];
 const lamps=[];
 const nightLights=[],nightWindows=[],nightBulbs=[],waterSurfaces=[],waterRipples=[];
@@ -411,8 +411,8 @@ let isRaining=false,rainSystem=null,weatherDelay=48,rainRemaining=0,wetness=0;
 const installedContentIds=(()=>{try{const v=JSON.parse(localStorage.getItem('nd_builtin_content_v1')||'[]');return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'):[])}catch(e){return new Set()}})();
 function isContentInstalled(id){return installedContentIds.has(id)}
 const activeMap=(()=>{try{const pinned=localStorage.getItem('nd_selected_map');if(pinned==='harbor'&&installedContentIds.has('map-harbor'))return 'harbor';if(pinned==='metro'&&installedContentIds.has('map-neon'))return 'metro'}catch(e){}const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const key=parts.filter(p=>['year','month','day'].includes(p.type)).map(p=>p.value).join('');let h=2166136261;for(const ch of key+'NEON-DISTRICT-MAP-ROTATION')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)&1?'harbor':'metro'})();
-function applyQ(){dyn=1;S.q=Math.max(0,Math.min(deviceType==='mobile'?2:3,Number(S.q)||0));const q=QS[S.q];R.shadowMap.enabled=q.sh>0;sun.castShadow=q.sh>0;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-const pixel=Math.min(q.pr,deviceType==='mobile'?1.45:2.7);R.setPixelRatio(pixel);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(innerWidth,innerHeight)}if(bloomPass){bloomPass.strength=[.11,.24,.42,.58][S.q]+(isContentInstalled('night-circuit')?.10:0);bloomPass.radius=.44;bloomPass.threshold=.79}cam.aspect=innerWidth/innerHeight;cam.far=q.far*S.dist;cam.updateProjectionMatrix();scene.fog.near=cam.far*.22;scene.fog.far=cam.far*.94;R.toneMappingExposure=THEMES[theme].ex;
+function applyQ(){dyn=1;S.q=Math.max(0,Math.min(deviceType==='mobile'?2:3,Number(S.q)||0));R.shadowMap.type=T.PCFSoftShadowMap;const q=QS[S.q];R.shadowMap.enabled=q.sh>0;sun.castShadow=q.sh>0;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+const pixel=Math.min(q.pr,deviceType==='mobile'?1.65:2.85);R.setPixelRatio(pixel);R.setSize(innerWidth,innerHeight);if(composer){if(composer.setPixelRatio)composer.setPixelRatio(pixel);composer.setSize(innerWidth,innerHeight)}if(bloomPass){bloomPass.strength=[.11,.24,.42,.58][S.q]+(isContentInstalled('night-circuit')?.10:0);bloomPass.radius=.44;bloomPass.threshold=.79}cam.aspect=innerWidth/innerHeight;cam.far=q.far*S.dist;cam.updateProjectionMatrix();scene.fog.near=cam.far*.22;scene.fog.far=cam.far*.94;R.toneMappingExposure=THEMES[theme].ex;
 lamps.forEach((l,i)=>{if(!l)return;l.visible=q.lamp>0&&(theme===2||q.fx>=2||i<6);l.intensity=q.lamp*(l.userData.i||0)*(theme===2?1.35:1)});
 const nightCount=[6,10,14,nightLights.length][S.q],nightPower=[.72,1.25,1.85,2.55][S.q];
 nightLights.forEach((l,i)=>{if(!l)return;l.visible=theme===2&&i<nightCount;l.intensity=theme===2&&i<nightCount?nightPower*(l.userData.baseIntensity||0):0});
@@ -2043,6 +2043,7 @@ function createPlayerAvatar(id,crown=false){
   mesh(new T.BoxGeometry(.12,.035,.18),gunDark,.2,1.53,.52);
   mesh(new T.BoxGeometry(.055,.07,.09),gunAccent,.2,1.58,.53);
   mesh(new T.BoxGeometry(.014,.018,.14),gunSteel,.2,1.62,.78);
+  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;const shadowCtx=shadowCanvas.getContext('2d'),shadowGrad=shadowCtx.createRadialGradient(64,64,4,64,64,62);shadowGrad.addColorStop(0,'rgba(0,0,0,.48)');shadowGrad.addColorStop(.42,'rgba(0,0,0,.2)');shadowGrad.addColorStop(1,'rgba(0,0,0,0)');shadowCtx.fillStyle=shadowGrad;shadowCtx.fillRect(0,0,128,128);const contactShadow=new T.Mesh(new T.PlaneGeometry(1.35,.92),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,opacity:.82}));contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.025;g.add(contactShadow);
   const map=makeNameTexture(id,crown),label=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:true}));
   label.position.set(0,2.62,0);label.scale.set(3.45,.75,1);g.add(label);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
