@@ -1813,13 +1813,13 @@ function applyLanguage(){
   }:{
     b1:'ゲームスタート',b2:'設定',b3:'操作方法',b4:'コード',modes:'モード選択',m1:'通常モード（サバイバル）',m2:'ウェーブモード（10ウェーブ）',m3:'フレンドマッチ',party:'パーティーモード',back:'戻る',pause:'ポーズ',p1:'再開',p2:'設定',p3:'タイトルへ',o1:'結果を見る',r1:'もう一度',r2:'タイトルへ',codeTitle:'ACCESS CODE',codePrompt:'コードを入力してください',codeSubmit:'認証',
     sensitivity:'マウス感度',volume:'音量',distance:'描画距離',quality:'グラフィック品質',effects:'画面エフェクト',language:'言語 / Language',
-    help:'W A S D：移動　／　マウス：視点　／　左クリック：射撃\n右クリック(長押し)：ズーム　／　R：リロード　／　Shift：ダッシュ　／　C：しゃがみ\nSpace：ジャンプ　／　1〜8：武器切替　／　V：一人称・三人称切替\nEsc：ポーズ　／　K：黒い画面　／　管理者F：飛行切替\nゲームパッド：左スティック移動・右スティック視点・RT射撃・LT照準・Aジャンプ（飛行中は上昇）・Bしゃがみ（飛行中は下降）・Xリロード・Y視点切替・LB/RBと十字キーで武器切替・L3ダッシュ・R3で管理者飛行切替・STARTポーズ・十字キー/左スティックでメニュー操作\n赤いタルは撃つと爆発します。',
+    help:'W A S D：移動　／　マウス：視点　／　左クリック：射撃\n右クリック(長押し)：ズーム　／　R：リロード　／　Shift：ダッシュ　／　C：しゃがみ\nSpace：ジャンプ　／　1〜8：武器切替　／　V：一人称・三人称切替\nEsc：ポーズ　／　P：開発者コンソール　／　管理者F：飛行切替\nゲームパッド：左スティック移動・右スティック視点・RT射撃・LT照準・Aジャンプ（飛行中は上昇）・Bしゃがみ（飛行中は下降）・Xリロード・Y視点切替・LB/RBと十字キーで武器切替・L3ダッシュ・R3で管理者飛行切替・STARTポーズ・十字キー/左スティックでメニュー操作\n赤いタルは撃つと爆発します。',
     close:'閉じる',run:'コード実行',send:'全員にメッセージ送信',list:'コマンド一覧',startHelp:'TACTICAL FPS — ONLINE CITY ARENA'
   };
   const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};
   ['b1','b2','b3','b4','m1','m2','p1','p2','p3','o1','r1','r2','partyModeButton'].forEach(id=>{if(t[id])set(id,t[id])});
   set('consoleClose',t.close);set('partyModeButton',t.party);set('runCommand',t.run);set('sendMessage',t.send);set('showHelp',t.list);
-  const consoleHead=document.querySelector('#consoleHead span');if(consoleHead)consoleHead.textContent=en?'CODE EDITOR · K : SHOW / HIDE':'コードエディター · Kキーで表示 / 非表示';
+  const consoleHead=document.querySelector('#consoleHead span');if(consoleHead)consoleHead.textContent=en?'CODE EDITOR · P : SHOW / HIDE':'開発者コンソール · Pキーで表示 / 非表示';
   const consoleLabels=document.querySelectorAll('#consoleWindow .console-label');if(consoleLabels[0])consoleLabels[0].textContent=en?'GAME SCRIPT / COMMAND':'ゲームコード / コマンド';if(consoleLabels[1])consoleLabels[1].textContent=en?'GLOBAL MESSAGE / SEND TO ALL PLAYERS':'全プレイヤーへのメッセージ';
   const setupHead=document.querySelector('#idSetup h2');if(setupHead)setupHead.textContent=en?'PLAYER ID':'プレイヤーID';const setupP=document.querySelectorAll('#idSetup p');if(setupP[0])setupP[0].textContent=en?'Set the ID displayed above your character':'ゲーム内で表示するIDを設定してください';if(setupP[1])setupP[1].textContent=en?'1–16 characters; Japanese and Latin text are supported':'日本語・英数字など／1〜16文字';
   set('saveFirstPlayerId',en?'SAVE ID AND CONTINUE':'IDを保存して開始');set('savePlayerIdSetting',en?'SAVE':'保存');
