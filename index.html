@@ -1391,7 +1391,7 @@ MF.visible=false;let flashT=0;
 const P=new T.Vector3(),k={};let mouseFiring=false,mouseZoom=false,touchFiring=false,touchZoom=false;const gamepadInput={moveX:0,moveY:0,lookX:0,lookY:0,fire:false,aim:false,sprint:false,crouch:false,flyUp:false,flyDown:false};let gamepadPrevButtons=[],gamepadName='',gpMenuRepeat=0;const thirdTarget=new T.Vector3(),thirdForward=new T.Vector3(),thirdBack=new T.Vector3(),thirdRight=new T.Vector3(),thirdDesired=new T.Vector3(),thirdSweep=new T.Vector3(),thirdSweepDir=new T.Vector3(),thirdCameraPoint=new T.Vector3(),thirdAimPoint=new T.Vector3();let thirdCamReady=false;let state='title',mode=1,yaw=0,pitch=0,vy=0,onG=true,bobT=0,hp=100,shield=100,maxShield=100,score=0,kills=0,gtime=0,wave=0,wvLeft=0,spawnQ=0,spT=0,hurtT=0,shake=0,recP=0,locked=false,firing=false,zoom=false,rlT=0,cd=0,cur='rifle',swT=0,back='title',endless_t=0,viewMode='first',flying=false,localAvatar=null;
 const wst={};const enemies=[];
 function resetW(){for(const w of WK)wst[w]={m:WD[w].mag,r:WD[w].res}}
-function msg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;setTimeout(()=>m.style.opacity=0,1800)}
+function msg(t){const m=$('msg');clearTimeout(m._hideTimer);m.textContent=String(t??'');m.style.opacity=1;m._hideTimer=setTimeout(()=>{m.style.opacity=0},1800)}
 /* ---------- enemies ---------- */
 const EG={tor:new T.BoxGeometry(.5,.6,.28),pel:new T.BoxGeometry(.44,.22,.26),head:new T.SphereGeometry(.15,12,10),vis:new T.BoxGeometry(.24,.07,.1),limb:new T.BoxGeometry(.14,.5,.14),gun:new T.BoxGeometry(.07,.1,.55)};
 const ET=[{sc:1,hp:1,sp:1,col:0xff4655,hel:1,pack:0,pad:0},{sc:1.13,hp:1.5,sp:.8,col:0xffb02e,hel:2,pack:0,pad:1},{sc:.95,hp:.8,sp:1.25,col:0x39d0ff,hel:0,pack:1,pad:0},{sc:1.02,hp:1.1,sp:1.05,col:0xb26bff,hel:3,pack:1,pad:1}];
@@ -1527,12 +1527,12 @@ function updateRockets(dt){for(let i=rocketProjectiles.length-1;i>=0;i--){const 
   o.g.position.copy(b);if(o.g.children[3])o.g.children[3].rotation.z+=dt*8;
   if(o.life<=0){rocketExplode(o);rocketProjectiles.splice(i,1)}
 }}
-function reload(){if(mode===3)return;const w=WD[cur],s=wst[cur];if(rlT>0||s.m>=w.mag||s.r<=0)return;rlT=w.rl;snd('rl');setTimeout(()=>{if(state=='play')snd('click')},w.rl*600);}
+function reload(){if(mode===3)return;const w=WD[cur],s=wst[cur];if(!s||rlT>0||s.m>=w.mag||s.r<=0)return;rlT=w.rl;const scheduledRun=runId;snd('rl');setTimeout(()=>{if(state==='play'&&scheduledRun===runId)snd('click')},w.rl*600);}
 function shoot(){
   if(mode===3)return;const w=WD[cur],s=wst[cur];if(rlT>0||cd>0||swT>0)return;
   if(s.m<=0&&!infiniteAmmo){snd('click');cd=.25;reload();return}
   if(!infiniteAmmo)s.m--;cd=w.r;vmW[cur].userData.bk=1;flashT=.07;MF.visible=true;MF.rotation.z=Math.random()*6;FL.intensity=2.5;snd(cur,.9);noiseX=P.x;noiseZ=P.z;noiseT=gtime;
-  if(w.explosive){launchRocket();if(s.m===0&&s.r>0)setTimeout(()=>{if(state==='play')reload()},350);return}
+  if(w.explosive){launchRocket();if(s.m===0&&s.r>0){const scheduledRun=runId;setTimeout(()=>{if(state==='play'&&scheduledRun===runId)reload()},350)}return}
   recP+=w.rec*(zoom?.5:1);pitch+=w.rec*.6;yaw+=rnd(-1,1)*w.rec*.3;VM.position.z+=.04+w.rec;shake=Math.max(shake,.04+w.rec);
   cam.updateMatrixWorld();
   if(viewMode==='third'){
@@ -1603,8 +1603,10 @@ cur='';setWeapon('rifle');$('hurt').style.opacity=0;state='play';fb=deviceType==
   if(localAvatar){localAvatar.g.position.copy(P);localAvatar.g.rotation.y=yaw+Math.PI;refreshLocalAvatar()}if(deviceType==='mobile'){fb=true;locked=true}else lock();updateDeviceUI()}
 
 function nextWave(){wave++;if(wave>10){end(true);return}wvLeft=3+wave*2;spawnQ=wvLeft;spT=2;$('wv').textContent='WAVE '+wave+' / 10';msg('WAVE '+wave);snd('wave');if(wave>1){hp=Math.min(100,hp+30);WK.forEach(w=>wst[w].r+=WD[w].mag)}}
-function end(win){if(state!='play')return;$('friendChat').classList.remove('visible');if(localAvatar)localAvatar.g.visible=false;flying=false;$('flightIndicator').classList.remove('visible');if(consoleVisible){consoleVisible=false;$('consoleWindow').classList.remove('open')}state=win?'res':'over';sendLocalPlayerState();clearRocketProjectiles();document.exitPointerLock&&document.exitPointerLock();$('hud').style.display='none';S.best=Math.max(S.best||0,score);save();$('scope').style.display='none';if(win){snd('win');for(let i=0;i<10;i++)setTimeout(()=>emit(new T.Vector3(P.x+rnd(-9,9),rnd(4,10),P.z+rnd(-9,9)),40,[0xffd24a,0x39e6ff,0xff4655][i%3],9,.15,1,1.5),i*350)}
-if(win){showRes(true)}else{show('over')}}
+function end(win){if(state!='play')return;const endedRun=runId;$('friendChat').classList.remove('visible');if(localAvatar)localAvatar.g.visible=false;flying=false;$('flightIndicator').classList.remove('visible');if(consoleVisible){consoleVisible=false;$('consoleWindow').classList.remove('open')}state=win?'res':'over';sendLocalPlayerState();clearRocketProjectiles();document.exitPointerLock&&document.exitPointerLock();$('hud').style.display='none';S.best=Math.max(S.best||0,score);save();$('scope').style.display='none';if(win){snd('win');const resultRun=runId,centerX=P.x,centerZ=P.z;for(let i=0;i<10;i++)setTimeout(()=>{if(resultRun===runId&&state==='res')emit(new T.Vector3(centerX+rnd(-9,9),rnd(4,10),centerZ+rnd(-9,9)),40,[0xffd24a,0x39e6ff,0xff4655][i%3],9,.15,1,1.5)},i*350)}
+if(win){showRes(true)}else{show('over')}
+setTimeout(()=>{if(runId!==endedRun||state==='play')return;enemies.forEach(disposeEnemy);enemies.length=0;clearRocketProjectiles()},0)
+}
 function showRes(win){const t=Math.floor(gtime),en=S.lang==='en';$('rt').textContent=mode==2?(win?'VICTORY':'DEFEAT'):(en?'RESULT':'結果');$('res').classList.toggle('win',!!win);$('rb').innerHTML=en?`Mode: ${mode==2?'WAVE':mode===4?'PARTY':'SURVIVAL'}<br>Score: ${score}　Kills: ${kills}<br>Time: ${Math.floor(t/60)}m ${t%60}s${mode==2?'<br>Wave reached: '+Math.min(wave,10):''}<br>Best score: ${S.best}`:`モード：${mode==2?'ウェーブ':mode===4?'パーティー':'通常'}<br>スコア：${score}　撃破数：${kills}<br>生存時間：${Math.floor(t/60)}分${t%60}秒${mode==2?'<br>到達ウェーブ：'+Math.min(wave,10):''}<br>ベストスコア：${S.best}`;$('res').classList.toggle('win',!!win);show('res')}
 function pause(){if(state!='play')return;clearIn();state='pause';$('friendChat').classList.remove('visible');if(document.pointerLockElement===R.domElement)document.exitPointerLock();show('pause')}
 function resume(){state='play';show(null);$('friendChat').classList.toggle('visible',mode===3||mode===4);lock()}
@@ -1802,8 +1804,8 @@ const f=Math.max(-1,Math.min(1,(k.KeyW?1:0)-(k.KeyS?1:0)-gamepadInput.moveY)),s=
 const flyActive=!!(consoleUnlocked&&flying);
 if(flyActive){
   const l=Math.hypot(f,s)||1,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),flySpeed=(k.ShiftLeft?19:12)*moveMultiplier;
-  if(moving){P.x+=(fx*f+rx*s)/l*flySpeed*dt;P.z+=(fz*f+rz*s)/l*flySpeed*dt;}
-  const vertical=((k.Space||gamepadInput.flyUp)?1:0)-((k.ControlLeft||k.ControlRight||gamepadInput.flyDown)?1:0);P.y+=vertical*flySpeed*.82*dt;vy=0;onG=false;sp=flySpeed;
+  if(moving){P.x=Math.max(-49,Math.min(49,P.x+(fx*f+rx*s)/l*flySpeed*dt));P.z=Math.max(-49,Math.min(49,P.z+(fz*f+rz*s)/l*flySpeed*dt));}
+  const vertical=((k.Space||gamepadInput.flyUp)?1:0)-((k.ControlLeft||k.ControlRight||gamepadInput.flyDown)?1:0);P.y=Math.max(0,Math.min(24,P.y+vertical*flySpeed*.82*dt));vy=0;onG=false;sp=flySpeed;
 }else{
   if(moving){const l=Math.hypot(f,s),fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);mv(P,(fx*f+rx*s)/l*sp*dt,(fz*f+rz*s)/l*sp*dt,.4,bodyHeight)}
   for(const e of enemies)if(!e.dead){const ex=P.x-e.g.position.x,ez=P.z-e.g.position.z,ed=Math.hypot(ex,ez);if(ed<.8&&ed>.001)mv(P,ex/ed*(.8-ed),ez/ed*(.8-ed),.4,bodyHeight)}
@@ -2219,7 +2221,7 @@ function updateFriendChatCount(){const e=$('friendChatCount');if(e)e.textContent
 function broadcastFromHost(packet,exceptPeer){let sent=0;for(const [id,conn] of hostConnections){if(id===exceptPeer||!conn||!conn.open)continue;try{conn.send(packet);sent++}catch(e){console.warn('Peer relay:',e)}}return sent}
 function broadcastPeerRoster(){
   if(roomRole!=='host')return;
-  const peers=[...hostConnections.values()].filter(c=>c&&c.open&&c.__playerId).map(c=>({peerId:c.peer,playerId:c.__playerId}));
+  const peers=[...hostConnections.values()].filter(c=>c&&c.open&&c.__playerId).slice(0,24).map(c=>({peerId:c.peer,playerId:c.__playerId}));
   const packet={type:'peerRoster',peers};
   for(const conn of hostConnections.values())if(conn&&conn.open)try{conn.send(packet)}catch(e){}
 }
@@ -2227,6 +2229,7 @@ function removeRemoteByPeer(peerId){const entry=hostConnections.get(peerId);cons
 function attachMeshConnection(conn){
   if(!conn||!conn.peer||conn.peer===ROOM_PEER_ID)return;
   const peerId=conn.peer,old=meshConnections.get(peerId);
+  if(!old&&meshConnections.size>=23){try{conn.close()}catch(e){}addRuntimeError('Mesh peer limit reached; incoming connection closed','warn','p2p-limit');return}
   if(old&&old!==conn&&old.open){try{conn.close()}catch(e){}return}
   meshConnections.set(peerId,conn);
   conn.on('open',updatePeerStatus);
@@ -2256,13 +2259,13 @@ function handleHostPacket(packet,conn){
   }
   if(packet.type==='weather'&&packet.crown){setRainState(!!packet.rain,Number(packet.duration)||0);broadcastFromHost({type:'weather',rain:!!packet.rain,duration:Number(packet.duration)||0,playerId:packet.playerId,crown:true,ts:Date.now()},conn.peer);return;}
   if(packet.type==='snapshotRequest'){
-    try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}return;
+    try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values()).slice(0,23)]})}catch(e){}return;
   }
 }
 function handleGuestPacket(packet){
   if(!packet||typeof packet!=='object')return;
   if(packet._id){if(seenRoomPackets.has(packet._id))return;seenRoomPackets.add(packet._id);if(seenRoomPackets.size>1200)seenRoomPackets.delete(seenRoomPackets.values().next().value)}
-  if(packet.type==='peerRoster'){(packet.peers||[]).forEach(p=>{if(p&&p.peerId)connectMeshPeer(String(p.peerId))});return}
+  if(packet.type==='peerRoster'){(Array.isArray(packet.peers)?packet.peers.slice(0,24):[]).forEach(p=>{if(p&&p.peerId){const peerId=String(p.peerId).slice(0,128);if(peerId)connectMeshPeer(peerId)}});return}
   if(packet.type==='snapshot'){
     applyFriendUnlocked(!!packet.friendUnlocked);if(packet.weather)setRainState(!!packet.weather.rain,Number(packet.weather.remaining)||0);
     (Array.isArray(packet.players)?packet.players.slice(0,24):[]).forEach(upsertRemotePlayer);return;
@@ -2276,11 +2279,13 @@ function handleGuestPacket(packet){
   if(packet.type==='weather'){setRainState(!!packet.rain,Number(packet.duration)||0);return}
 }
 function attachHostConnection(conn){
+  if(!conn||!conn.peer)return;
+  if(!hostConnections.has(conn.peer)&&hostConnections.size>=24){try{conn.close()}catch(e){}addRuntimeError('Global room peer limit reached; incoming connection closed','warn','p2p-limit');return}
   hostConnections.set(conn.peer,conn);
-  conn.on('open',()=>{try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}updatePeerStatus()});
+  conn.on('open',()=>{try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values()).slice(0,23)]})}catch(e){}updatePeerStatus()});
   conn.on('data',data=>handleHostPacket(data,conn));
   conn.on('close',()=>removeRemoteByPeer(conn.peer));conn.on('error',err=>{addRuntimeError(err||'Host peer connection error','warn','p2p-host-conn');removeRemoteByPeer(conn.peer)});
-  if(conn.open){try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values())]})}catch(e){}}
+  if(conn.open){try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values()).slice(0,23)]})}catch(e){}}
   updatePeerStatus();
 }
 function becomeHost(peer){
