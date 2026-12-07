@@ -366,6 +366,14 @@ function reportBootFailure(title,error){
  message.textContent=title+'\n'+detail+'\n\nグラフィック設定を軽くして再読み込みしてください。問題が続く場合はブラウザーのハードウェアアクセラレーションとWebGLを確認してください。';
  panel.classList.add('show');
 }
+window.addEventListener('error',e=>{
+ const detail=(e.message||'Script error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:'');
+ reportBootFailure('ゲームの初期化でエラーが発生しました',new Error(detail));
+});
+window.addEventListener('unhandledrejection',e=>{
+ const reason=e.reason&&e.reason.stack?e.reason.stack:e.reason;
+ reportBootFailure('非同期処理でエラーが発生しました',new Error(String(reason||'Unknown rejection')));
+});
 if(typeof window.THREE==='undefined'){
  reportBootFailure('3Dエンジンを読み込めませんでした',new Error('Three.js CDN unavailable'));
  throw new Error('NEON DISTRICT requires Three.js');
@@ -396,6 +404,11 @@ try{
  try{R=new T.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false,stencil:false,depth:true})}
  catch(fallbackError){reportBootFailure('このブラウザーで3D画面を作成できませんでした',fallbackError);throw fallbackError}
 }
+// Give the WebGL canvas a real viewport immediately, even before scene setup.
+R.setPixelRatio(Math.min(window.devicePixelRatio||1,deviceType==='mobile'?1.25:1.5));
+R.setSize(Math.max(1,window.innerWidth||1),Math.max(1,window.innerHeight||1),false);
+R.domElement.style.position='fixed';R.domElement.style.inset='0';R.domElement.style.width='100vw';R.domElement.style.height='100vh';R.domElement.style.zIndex='0';
+// Continue with the selected quality profile after the complete scene has been created.
 R.toneMapping=T.ACESFilmicToneMapping;R.outputEncoding=T.sRGBEncoding;R.toneMappingExposure=1.22;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=true;R.physicallyCorrectLights=true;R.info.autoReset=true;R.sortObjects=true;R.outputEncoding=T.sRGBEncoding;R.setClearColor(0x101923,1);document.body.prepend(R.domElement);R.domElement.style.touchAction='none';
 R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();reportBootFailure('グラフィック処理が停止しました',new Error('WebGL context lost。ページを再読み込みしてください。'))});
 R.domElement.addEventListener('webglcontextrestored',()=>{reportBootFailure('グラフィック機能が復旧しました',new Error('再読み込みしてゲームを再起動してください。'))});
@@ -1485,6 +1498,23 @@ function refreshLocalAvatar(){if(!localAvatar)return;const map=localAvatar.label
 
 /* ---------- flow ---------- */
 const scrs=['idSetup','title','newsScreen','modes','partySetup','partyLobby','ctrl','set','pause','over','res','codeGate','additionalContent'];
+function updateDeviceUI(){document.body.classList.toggle('device-mobile',deviceType==='mobile');const visible=deviceType==='mobile'&&state==='play';$('touchControls').classList.toggle('visible',visible);$('deviceSelect').value=deviceType||'pc';if(mode===3){$('touchButtons').style.display='none'}else{$('touchButtons').style.display='grid'}}
+function show(id){scrs.forEach(s=>$(s).classList.toggle('on',s==id));$('hud').style.display=id?'none':'block';$('viewToggleWrap').style.display=state==='play'&&!id?'flex':'none';if(!id)$('hud').style.display='block';if(id==='modes')updateFriendModeButton();const ml=$('mapRotationLabel');if(ml)ml.textContent=activeMap==='harbor'?'本日のマップ：工業港湾地区':'本日のマップ：ネオンシティ';updateDeviceUI()}
+function lock(){if(deviceType==='mobile'){fb=true;locked=true;return}if(fb){locked=true;return}if(!R.domElement.requestPointerLock){fb=true;locked=true;msg('矢印キーで視点移動');return}try{const pr=R.domElement.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){fb=true;locked=true}}
+function start(m,fromParty=false){if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;if(m===3){let seed=0;for(const ch of String(playerId||'PLAYER'))seed=(seed*31+ch.charCodeAt(0))|0;const a=((seed>>>0)/4294967296)*Math.PI*2,r=4.5+((seed>>>8)%35)/10;P.set(Math.cos(a)*r,0,-4+Math.sin(a)*r)}else P.set(0,0,-4);yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';resetBuildingParts();gbuild();resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(e=>{scene.remove(e.g);e.mats.forEach(x=>x.dispose())});enemies.length=0;rocketProjectiles.forEach(o=>scene.remove(o.g));rocketProjectiles.length=0;
+barrels.forEach(b=>{if(b.dead){b.dead=0;b.o.visible=true;b.c.y1=0;b.c.y2=1.1}b.hp=30});syncJapanTimeTheme(true);PO.forEach(o=>{o.l=0;o.m.visible=false});SMP.forEach(o=>{o.l=0;o.s.visible=false});
+cur='';setWeapon('rifle');$('hurt').style.opacity=0;state='play';fb=deviceType==='mobile';locked=fb;show(null);updateDeviceUI();
+  const friend=m===3,party=m===4;viewMode='first';updateViewMode();updatePartyChatHeader();flying=false;$('flightIndicator').classList.remove('visible');$('friendChat').classList.toggle('visible',friend||party);$('friendChatHead').firstElementChild.textContent=party?'PARTY MATCH // CHAT':'FRIEND MATCH // CHAT';$('cross').style.display=friend?'none':'block';$('inv').style.display=friend?'none':'flex';$('br').style.display=friend?'none':'block';$('rl').style.display=friend?'none':'block';$('scope').style.display='none';VM.visible=!friend&&viewMode==='first';if(localAvatar)localAvatar.g.visible=viewMode==='third';
+  if(m==2){nextWave()}else if(friend){$('wv').textContent='FRIEND MATCH';$('en').textContent='NO WEAPONS · CHAT ONLY';msg('FRIEND MATCH');updateFriendChatCount()}else if(party){$('wv').textContent='PARTY MATCH';$('en').textContent='CO-OP PARTY · '+partyCode;msg('PARTY MATCH');updateFriendChatCount()}else{$('wv').textContent='SURVIVAL';msg('SURVIVE')}
+  if(localAvatar){localAvatar.g.position.copy(P);localAvatar.g.rotation.y=yaw+Math.PI;refreshLocalAvatar()}if(deviceType==='mobile'){fb=true;locked=true}else lock();updateDeviceUI()}
+
+function nextWave(){wave++;if(wave>10){end(true);return}wvLeft=3+wave*2;spawnQ=wvLeft;spT=2;$('wv').textContent='WAVE '+wave+' / 10';msg('WAVE '+wave);snd('wave');if(wave>1){hp=Math.min(100,hp+30);WK.forEach(w=>wst[w].r+=WD[w].mag)}}
+function end(win){if(state!='play')return;$('friendChat').classList.remove('visible');if(localAvatar)localAvatar.g.visible=false;flying=false;$('flightIndicator').classList.remove('visible');if(consoleVisible){consoleVisible=false;$('consoleWindow').classList.remove('open')}state=win?'res':'over';sendLocalPlayerState();document.exitPointerLock&&document.exitPointerLock();$('hud').style.display='none';S.best=Math.max(S.best||0,score);save();$('scope').style.display='none';if(win){snd('win');for(let i=0;i<10;i++)setTimeout(()=>emit(new T.Vector3(P.x+rnd(-9,9),rnd(4,10),P.z+rnd(-9,9)),40,[0xffd24a,0x39e6ff,0xff4655][i%3],9,.15,1,1.5),i*350)}
+if(win){showRes(true)}else{show('over')}}
+function showRes(win){const t=Math.floor(gtime),en=S.lang==='en';$('rt').textContent=mode==2?(win?'VICTORY':'DEFEAT'):(en?'RESULT':'結果');$('res').classList.toggle('win',!!win);$('rb').innerHTML=en?`Mode: ${mode==2?'WAVE':mode===4?'PARTY':'SURVIVAL'}<br>Score: ${score}　Kills: ${kills}<br>Time: ${Math.floor(t/60)}m ${t%60}s${mode==2?'<br>Wave reached: '+Math.min(wave,10):''}<br>Best score: ${S.best}`:`モード：${mode==2?'ウェーブ':mode===4?'パーティー':'通常'}<br>スコア：${score}　撃破数：${kills}<br>生存時間：${Math.floor(t/60)}分${t%60}秒${mode==2?'<br>到達ウェーブ：'+Math.min(wave,10):''}<br>ベストスコア：${S.best}`;$('res').classList.toggle('win',!!win);show('res')}
+function pause(){if(state!='play')return;clearIn();state='pause';$('friendChat').classList.remove('visible');if(document.pointerLockElement===R.domElement)document.exitPointerLock();show('pause')}
+function resume(){state='play';show(null);$('friendChat').classList.toggle('visible',mode===3||mode===4);lock()}
+const on=(i,f)=>{const el=$(i);if(el)el.addEventListener('click',f)};
 let additionalContentUnlocked=false,addonFilter='all';
 try{additionalContentUnlocked=localStorage.getItem('nd_additional_content_unlocked')==='1'}catch(e){}
 function updateAdditionalContentButton(){const b=$('additionalContentButton');if(b)b.style.display=additionalContentUnlocked?'block':'none'}
