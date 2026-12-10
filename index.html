@@ -1736,6 +1736,7 @@ function clearIn(){for(const c in k)k[c]=0;mouseFiring=mouseZoom=touchFiring=tou
 addEventListener('blur',()=>{clearIn();if(state=='play'&&!consoleVisible)pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){clearIn();if(state=='play'&&!consoleVisible)pause()}});
 addEventListener('keydown',e=>{
   const typing=e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable=true]');
+  if(e.code==='Escape'&&christmasMovieRunning){closeChristmasMovie();e.preventDefault();return}
   if(e.code==='Escape'&&consoleVisible){closeConsole();e.preventDefault();return}
   if(e.code==='Escape'&&state==='play'){pause();e.preventDefault();return}
   if(e.target&&e.target.closest&&e.target.closest('#friendChat'))return;
@@ -1994,7 +1995,7 @@ function drawChristmasMovie(now){
   ctx.fillStyle='#f4fcff';ctx.globalAlpha=.38+flake.size*.17;ctx.beginPath();ctx.arc(flake.x*w,flake.y*h,flake.size,0,Math.PI*2);ctx.fill();
  }
  ctx.globalAlpha=1;
- const titleBox=$('.christmas-movie-title');
+ const titleBox=document.querySelector('.christmas-movie-title');
  const fadeIn=Math.min(1,Math.max(0,elapsed/.8)),fadeOut=Math.min(1,Math.max(0,(duration-elapsed)/1));
  let eyebrow='A SPECIAL EVENT',headline='CHRISTMAS IS COMING',subline='12.20 // 03:00 JST';
  if(elapsed>=4&&elapsed<9){eyebrow='THE CITY WILL CHANGE';headline='LET IT SNOW';subline='A WINTER NIGHT IN NEON DISTRICT'}
@@ -2006,7 +2007,12 @@ function drawChristmasMovie(now){
  if($('christmasMovieSubline').textContent!==subline)$('christmasMovieSubline').textContent=subline;
  if(titleBox)titleBox.style.opacity=String(fadeIn*fadeOut);
  const progress=$('christmasMovieProgress');if(progress)progress.style.width=(Math.min(1,elapsed/duration)*100)+'%';
- if(elapsed>=duration){$('christmasMovieHeadline').textContent='SEE YOU IN THE SNOW';$('christmasMovieSubline').textContent='NEON DISTRICT · WINTER FESTIVAL 2026'}
+ if(elapsed>=duration){
+  $('christmasMovieHeadline').textContent='SEE YOU IN THE SNOW';
+  $('christmasMovieSubline').textContent='NEON DISTRICT · WINTER FESTIVAL 2026';
+  if(progress)progress.style.width='100%';
+  christmasMovieRunning=false;christmasMovieFrame=0;return;
+ }
  christmasMovieFrame=requestAnimationFrame(drawChristmasMovie);
 }
 /* ---------- init ---------- */
@@ -2035,6 +2041,13 @@ function applyLanguage(){
   const ctrlHead=document.querySelector('#ctrl h2');if(ctrlHead)ctrlHead.textContent=en?'CONTROLS':'操作方法';const setHead=document.querySelector('#set h2');if(setHead)setHead.textContent=en?'SETTINGS':'設定';const pauseHead=document.querySelector('#pause h2');if(pauseHead)pauseHead.textContent=t.pause;const overHead=document.querySelector('#over h1');if(overHead)overHead.textContent=en?'GAME OVER':'GAME OVER';const cp=document.querySelector('#ctrl p');if(cp){cp.textContent=t.help;if(deviceType==='mobile')cp.textContent+='\n'+(en?'Left stick: move / Drag right side: look / FIRE, AIM and JUMP buttons: action':'左下スティック：移動 ／ 右側をドラッグ：視点操作 ／ FIRE・AIM・JUMPボタン：操作');}
   const cgp=document.querySelector('#codeGate p');if(cgp)cgp.textContent=t.codePrompt;
   const titlep=document.querySelector('#title p');if(titlep)titlep.textContent=t.startHelp;
+  const newsHead=document.querySelector('#newsScreen h2'),newsMystery=document.querySelector('#newsScreen .news-mystery'),newsCopy=document.querySelector('#newsScreen .news-copy'),newsDesc=document.querySelector('#newsScreen .christmas-news-description'),newsCountLabel=document.querySelector('.christmas-countdown>span');
+  if(newsHead)newsHead.textContent='NEWS';
+  if(newsMystery)newsMystery.textContent='🎄 CHRISTMAS EVENT';
+  if(newsCopy)newsCopy.textContent=en?'CHRISTMAS EVENT IS HERE!':'クリスマスイベントを開催！';
+  if(newsDesc)newsDesc.textContent=en?'Snow will cover the city, colorful tetrominoes will fall from the sky, and snowmen will appear throughout the map.':'街に雪が降り、カラフルなテトリミノが空から降ってくる特別イベント。マップ各地に雪だるまも登場します。';
+  if(newsCountLabel)newsCountLabel.textContent=en?'EVENT COUNTDOWN · DECEMBER 20, 03:00 JST':'EVENT COUNTDOWN · 日本時間 12月20日 03:00';
+  const newsBack=$('newsBack');if(newsBack)newsBack.textContent=en?'BACK TO LOBBY':'ロビーへ戻る';
   const qOpts=$('s4').options;['Low','Medium','High','Ultra'].forEach((v,i)=>{if(en&&qOpts[i])qOpts[i].textContent=v});if(!en)['低画質','中画質','高画質','最高画質'].forEach((v,i)=>{if(qOpts[i])qOpts[i].textContent=v});$('langSelect').value=S.lang;$('consoleCommand').placeholder=en?'// Type a game command here\nフレンドマッチをロックして':'// ここにゲームコマンドを書く\nフレンドマッチをロックして';$('consoleMessage').placeholder=en?'Write a message for every connected player':'ここに全プレイヤーへ送るメッセージを書いてください';$('friendChatInput').placeholder=en?'Type a message...':'メッセージを入力...';updateFriendModeButton();save();
 }
 function updateInventory(){
