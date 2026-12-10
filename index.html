@@ -207,6 +207,32 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 .news-copy{font-size:clamp(20px,3.6vw,32px);font-weight:900;letter-spacing:2px;color:#ff5969;text-shadow:0 0 18px #ff465566;text-align:center;overflow-wrap:anywhere}
 .news-stamp{font:11px Consolas,monospace;letter-spacing:3px;color:#7696a8}
 #newsScreen button{border-color:#39e6ff99}
+#newsScreen{padding:22px;overflow:auto}
+.christmas-news-panel{width:min(760px,92vw);min-height:0;padding:clamp(18px,3vw,34px);gap:13px;border-color:#ffd36a99;background:radial-gradient(ellipse at 50% 0%,#22402ff0,#07111bf7 70%);box-shadow:0 0 42px #ffd36a22,inset 0 0 40px #ffffff08}
+.christmas-news-panel .news-mystery{font-size:clamp(25px,5vw,44px);letter-spacing:2px;color:#ffe7a6;text-shadow:0 0 22px #ffd36a77}
+.christmas-news-panel .news-copy{font-size:clamp(22px,4vw,34px);color:#fff;text-shadow:0 0 20px #ff465577}
+.christmas-news-description{max-width:620px;font-size:clamp(13px,2vw,16px);letter-spacing:.5px;line-height:1.8}
+.christmas-countdown{display:flex;flex-direction:column;align-items:center;gap:7px;width:min(620px,100%);padding:15px 12px;background:linear-gradient(130deg,#07131deF,#142b35ed);border:1px solid #7dfff066;box-shadow:inset 0 0 24px #39e6ff0c}
+.christmas-countdown>span{font:11px Consolas,monospace;letter-spacing:2px;color:#9bb3bf}
+.christmas-countdown strong{font:900 clamp(21px,4.5vw,38px)/1.2 Consolas,'Yu Gothic',monospace;letter-spacing:1px;color:#7dfff0;text-shadow:0 0 18px #39e6ff66;font-variant-numeric:tabular-nums}
+.christmas-countdown small{font-size:12px;color:#ffd98a;letter-spacing:.5px}
+.christmas-news-actions{display:flex;justify-content:center;width:100%}
+#christmasMovieButton{border-color:#ffd36a;color:#fff0c4;background:linear-gradient(110deg,#563c20,#a13d4a);box-shadow:0 0 24px #ffd36a2b;min-width:min(320px,82vw)}
+#christmasMovieButton:hover{background:linear-gradient(110deg,#815825,#d24d5c);box-shadow:0 0 28px #ffd36a55}
+#christmasMovie{display:none;position:fixed;inset:0;z-index:900;background:#030711;color:#fff;overflow:hidden;place-items:center}
+#christmasMovie.show{display:grid}
+#christmasMovieCanvas{position:absolute;inset:0;width:100%;height:100%}
+.christmas-movie-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:12px;padding:clamp(14px,3vw,30px);font:700 11px Consolas,monospace;letter-spacing:3px;color:#c8e9f1;text-shadow:0 2px 12px #000}
+.christmas-movie-top b{color:#ffe5a0}
+.christmas-movie-title{position:absolute;left:8%;right:8%;top:35%;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;pointer-events:none;text-shadow:0 3px 18px #000}
+.christmas-movie-title small{color:#ffe5a0;font:700 12px Consolas,monospace;letter-spacing:5px}
+.christmas-movie-title strong{font-size:clamp(30px,7vw,82px);line-height:1.04;letter-spacing:clamp(2px,.8vw,10px);color:#fff;text-shadow:0 0 28px #39e6ff77,0 4px 18px #000}
+.christmas-movie-title span{font:700 clamp(13px,2vw,20px) Consolas,monospace;letter-spacing:4px;color:#7dfff0}
+.christmas-movie-bottom{position:absolute;left:clamp(14px,4vw,42px);right:clamp(14px,4vw,42px);bottom:clamp(14px,3vw,30px);display:grid;grid-template-columns:1fr auto;gap:10px 18px;align-items:center;font:10px Consolas,monospace;letter-spacing:2px;color:#b5cad3}
+.christmas-movie-progress{grid-column:1/-1;height:3px;background:#ffffff35;overflow:hidden}
+.christmas-movie-progress i{display:block;width:0;height:100%;background:#ffd36a;box-shadow:0 0 12px #ffd36a;transform-origin:left}
+#christmasMovieClose{grid-column:2;grid-row:2;min-width:0;padding:8px 13px;font-size:11px;letter-spacing:1px;border-color:#ffd36a;background:#171f29eF}
+@media(max-width:600px){.christmas-news-panel{padding:18px 14px}.christmas-countdown>span{font-size:9px;letter-spacing:1px}.christmas-countdown strong{font-size:clamp(18px,5.5vw,28px)}.christmas-movie-top{font-size:9px;letter-spacing:1px}.christmas-movie-title{top:32%}.christmas-movie-title small{letter-spacing:3px}.christmas-movie-bottom{font-size:8px;letter-spacing:1px;grid-template-columns:1fr}.christmas-movie-progress{grid-column:1}.christmas-movie-bottom>span{grid-row:2}#christmasMovieClose{grid-column:1;grid-row:3;justify-self:center}}
 #gamepadStatus{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:27;display:none;padding:6px 12px;background:#08131bdc;border:1px solid #39e6ff66;color:#7dfff0;font:11px Consolas,monospace;pointer-events:none}
 #gamepadStatus.on{display:block}
 .scr button:focus-visible{outline:2px solid #7dfff0;outline-offset:4px;box-shadow:0 0 18px #39e6ff66}
@@ -242,7 +268,23 @@ body.device-mobile .net-toast{font-size:12px;padding:7px 10px}
 
 <div class="scr" id="idSetup"><h2>PLAYER NAME</h2><p>ゲーム内で表示するプレイヤー名を設定してください</p><input id="firstPlayerId" maxlength="32" autocomplete="off" placeholder="プレイヤー名"><p>日本語・英数字など／1〜16文字</p><p id="idSetupStatus" class="id-feedback"></p><button id="saveFirstPlayerId">IDを保存して開始</button></div>
 <div class="scr" id="title"><h1>NEON DISTRICT</h1><p>TACTICAL FPS — ONLINE CITY ARENA</p><p id="lobbyStatus">P2P AUTO · CONNECTING</p><p id="jstLabel" class="jst-label">日本時間を確認中...</p><p id="mapRotationLabel" class="jst-label">DAILY MAP ROTATION</p><button id="b1">ゲームスタート</button><button id="b2">設定</button><button id="b3">操作方法</button><button id="b4">コード</button><button id="newsButton" type="button">ニュース</button></div>
-<div class="scr" id="newsScreen"><h2>NEWS</h2><div class="news-panel"><div class="news-mystery">？？？</div><div class="news-copy">初アプデAdminアビューズ</div><div class="news-stamp">NEON DISTRICT // UPDATE NOTICE</div></div><button id="newsBack" type="button">ロビーへ戻る</button></div>
+<div class="scr" id="newsScreen"><h2>NEWS</h2>
+  <div class="news-panel christmas-news-panel">
+    <div class="news-mystery">🎄 CHRISTMAS EVENT</div>
+    <div class="news-copy">クリスマスイベントを開催！</div>
+    <div class="news-stamp">NEON DISTRICT // WINTER FESTIVAL 2026</div>
+    <p class="christmas-news-description">街に雪が降り、カラフルなテトリミノが空から降ってくる特別イベント。マップ各地に雪だるまも登場します。</p>
+    <div class="christmas-countdown"><span>EVENT COUNTDOWN · 日本時間 12月20日 03:00</span><strong id="christmasCountdown">カウントダウンを読み込み中...</strong><small id="christmasEventStatus">イベント開始までお待ちください。</small></div>
+    <div class="christmas-news-actions"><button id="christmasMovieButton" type="button">ムービーを見る</button></div>
+  </div>
+  <button id="newsBack" type="button">ロビーへ戻る</button>
+</div>
+<div id="christmasMovie" aria-label="クリスマスイベントムービー" aria-hidden="true">
+  <canvas id="christmasMovieCanvas"></canvas>
+  <div class="christmas-movie-top"><span>NEON DISTRICT</span><b>WINTER FESTIVAL 2026</b></div>
+  <div class="christmas-movie-title"><small id="christmasMovieEyebrow">A SPECIAL EVENT</small><strong id="christmasMovieHeadline">CHRISTMAS IS COMING</strong><span id="christmasMovieSubline">12.20 // 03:00 JST</span></div>
+  <div class="christmas-movie-bottom"><div class="christmas-movie-progress"><i id="christmasMovieProgress"></i></div><span>EVENT PREVIEW · 2026</span><button id="christmasMovieClose" type="button">ムービーを閉じる</button></div>
+</div>
 <div class="scr" id="modes"><h2>MODE SELECT</h2><button id="m1">通常モード（サバイバル）</button><button id="m2">ウェーブモード（10ウェーブ）</button><button id="friendModeButton" disabled>🔒 フレンドマッチ</button><button id="partyModeButton">パーティーモード</button><button class="bk">戻る</button></div>
 
 <div class="scr" id="partySetup"><h2>PARTY MATCH</h2><p>4桁の部屋番号で仲間と同じマッチに参加できます</p>
@@ -1052,6 +1094,150 @@ function updatePremiumAtmosphere(dt){
 
 
 let rainGeometryAccumulator=0;
+const CHRISTMAS_EVENT_START_AT=Date.parse('2026-12-20T03:00:00+09:00');
+let christmasEventActive=false,christmasWorldReady=false,christmasDecorationsSpawned=false,christmasLastUiSecond=-1,christmasSnowSystem=null,christmasSnowAccumulator=0,christmasMinoGeometry=null,christmasMinoMaterials=null;
+const christmasFallingMinos=[],christmasSnowmen=[];
+function christmasCountdownText(ms){
+ const seconds=Math.max(0,Math.floor(ms/1000));
+ const days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;
+ return days+'日 '+String(hours).padStart(2,'0')+'時間 '+String(minutes).padStart(2,'0')+'分 '+String(secs).padStart(2,'0')+'秒';
+}
+function updateChristmasEvent(){
+ const now=Date.now(),second=Math.floor(now/1000);
+ if(second!==christmasLastUiSecond){
+  christmasLastUiSecond=second;
+  const countdown=$('christmasCountdown'),status=$('christmasEventStatus');
+  if(now<CHRISTMAS_EVENT_START_AT){
+   if(countdown)countdown.textContent=christmasCountdownText(CHRISTMAS_EVENT_START_AT-now);
+   if(status)status.textContent='開催日時：2026年12月20日 03:00（日本時間）';
+  }else{
+   if(countdown)countdown.textContent='CHRISTMAS EVENT LIVE';
+   if(status)status.textContent='イベント開催中！雪とテトリミノがマップに出現しています。';
+  }
+ }
+ if(now>=CHRISTMAS_EVENT_START_AT&&!christmasEventActive){
+  christmasEventActive=true;
+  if(christmasWorldReady)spawnChristmasEventDecorations();
+  if(state==='play')msg('CHRISTMAS EVENT!');
+  try{console.info('[NEON DISTRICT] Christmas event activated at',new Date(now).toISOString())}catch(e){}
+ }
+}
+function makeChristmasSnowSystem(){
+ if(christmasSnowSystem)return;
+ const count=deviceType==='mobile'?220:520,positions=new Float32Array(count*3),flakes=[];
+ const textureCanvas=document.createElement('canvas');textureCanvas.width=textureCanvas.height=64;
+ const textureCtx=textureCanvas.getContext('2d'),gradient=textureCtx.createRadialGradient(32,32,1,32,32,31);
+ gradient.addColorStop(0,'rgba(255,255,255,1)');gradient.addColorStop(.48,'rgba(255,255,255,.86)');gradient.addColorStop(1,'rgba(255,255,255,0)');
+ textureCtx.fillStyle=gradient;textureCtx.fillRect(0,0,64,64);
+ const texture=new T.CanvasTexture(textureCanvas),geometry=new T.BufferGeometry();
+ for(let i=0;i<count;i++){
+  const flake={x:rnd(-27,27),y:rnd(0,27),z:rnd(-27,27),speed:rnd(1.8,5.6),drift:rnd(-.8,.8),phase:rnd(0,Math.PI*2)};
+  flakes.push(flake);positions[i*3]=flake.x;positions[i*3+1]=flake.y;positions[i*3+2]=flake.z;
+ }
+ geometry.setAttribute('position',new T.BufferAttribute(positions,3));geometry.attributes.position.setUsage(T.DynamicDrawUsage);
+ const material=new T.PointsMaterial({map:texture,color:0xeaf8ff,size:deviceType==='mobile'?.42:.55,transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true,alphaTest:.05});
+ const points=new T.Points(geometry,material);points.frustumCulled=false;points.renderOrder=8;scene.add(points);
+ christmasSnowSystem={count,flakes,geometry,material,texture,points};
+}
+function updateChristmasSnow(dt){
+ if(!christmasEventActive)return;
+ makeChristmasSnowSystem();
+ const sheltered=state==='play'&&isIndoors(P.x,P.z,P.y),system=christmasSnowSystem;
+ system.points.visible=!sheltered;
+ if(sheltered)return;
+ christmasSnowAccumulator+=dt;if(christmasSnowAccumulator<1/30)return;
+ const step=Math.min(.08,christmasSnowAccumulator);christmasSnowAccumulator=0;
+ system.points.position.set(cam.position.x,cam.position.y-7,cam.position.z);
+ const attr=system.geometry.attributes.position;
+ for(let i=0;i<system.count;i++){
+  const f=system.flakes[i];f.y-=f.speed*step;f.x+=Math.sin(f.phase+performance.now()*.00035)*f.drift*step;f.z+=f.drift*.18*step;
+  if(f.y<-.5){f.y=rnd(22,29);f.x=rnd(-27,27);f.z=rnd(-27,27)}
+  if(f.x<-28)f.x=28;if(f.x>28)f.x=-28;if(f.z<-28)f.z=28;if(f.z>28)f.z=-28;
+  attr.setXYZ(i,f.x,f.y,f.z);
+ }
+ attr.needsUpdate=true;
+}
+function christmasSpot(occupied,minDistance=5.5){
+ for(let tries=0;tries<420;tries++){
+  const x=rnd(-45,45),z=rnd(-45,45);
+  if(Math.hypot(x,z)<7||blocked(x,z,0,.9,1.2))continue;
+  if(occupied.some(p=>Math.hypot(p.x-x,p.z-z)<minDistance))continue;
+  return {x,z};
+ }
+ return null;
+}
+function createChristmasMino(kind,x,z,index){
+ const shapes={
+  I:[[-1.5,0],[-.5,0],[.5,0],[1.5,0]],O:[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]],
+  T:[[-1,0],[0,0],[1,0],[0,1]],S:[[0,0],[1,0],[-1,1],[0,1]],
+  Z:[[-1,0],[0,0],[0,1],[1,1]],J:[[-1,0],[0,0],[1,0],[1,1]],L:[[-1,0],[0,0],[1,0],[-1,1]]
+ };
+ const palette={I:0x45eaff,O:0xffd34e,T:0xb77cff,S:0x67ed9a,Z:0xff5e72,J:0x568cff,L:0xffa34f};
+ if(!christmasMinoGeometry)christmasMinoGeometry=new T.BoxGeometry(.76,.76,.76);
+ if(!christmasMinoMaterials){
+  christmasMinoMaterials={};
+  Object.keys(palette).forEach(k=>{christmasMinoMaterials[k]=new T.MeshPhysicalMaterial({color:palette[k],emissive:palette[k],emissiveIntensity:.2,roughness:.26,metalness:.3,clearcoat:.72,clearcoatRoughness:.16})});
+ }
+ const group=new T.Group(),material=christmasMinoMaterials[kind]||christmasMinoMaterials.T;
+ shapes[kind].forEach(([cx,cz])=>{
+  const block=new T.Mesh(christmasMinoGeometry,material);block.position.set(cx*.78,0,cz*.78);block.castShadow=true;block.receiveShadow=true;group.add(block);
+ });
+ group.position.set(x,17+rnd(0,13),z);group.rotation.y=rnd(0,Math.PI*2);scene.add(group);
+ christmasFallingMinos.push({group,vy:0,delay:index*.17,landed:false,spin:rnd(-.7,.7),kind});
+}
+function createChristmasSnowman(x,z,index){
+ const group=new T.Group();
+ const snow=new T.MeshPhysicalMaterial({color:0xf2fbff,roughness:.46,metalness:.02,clearcoat:.48,clearcoatRoughness:.3});
+ const dark=new T.MeshStandardMaterial({color:0x101a24,roughness:.38,metalness:.08});
+ const coal=new T.MeshStandardMaterial({color:0x10151a,roughness:.9});
+ const carrot=new T.MeshStandardMaterial({color:0xff8b2d,roughness:.38});
+ const red=new T.MeshStandardMaterial({color:0xb62942,roughness:.48});
+ const wood=new T.MeshStandardMaterial({color:0x65412e,roughness:.9});
+ const sphere=(mat,r,y,zoff=0,xoff=0)=>{const m=new T.Mesh(new T.SphereGeometry(r,22,18),mat);m.position.set(xoff,y,zoff);m.castShadow=true;m.receiveShadow=true;group.add(m);return m};
+ const cylinder=(mat,rTop,rBottom,h,y)=>{const m=new T.Mesh(new T.CylinderGeometry(rTop,rBottom,h,18),mat);m.position.y=y;m.castShadow=true;m.receiveShadow=true;group.add(m);return m};
+ const arm=side=>{
+  const a=new T.Vector3(side*.36,1.55,0),b=new T.Vector3(side*.88,1.83,-.02),v=b.clone().sub(a);
+  const m=new T.Mesh(new T.CylinderGeometry(.045,.065,v.length(),9),wood);m.position.copy(a).addScaledVector(v,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());m.castShadow=true;group.add(m);
+  for(let j=0;j<2;j++){const twig=new T.Mesh(new T.CylinderGeometry(.025,.035,.3,7),wood);twig.position.set(side*(.77+j*.08),1.86+j*.1,-.02);twig.rotation.z=side*(.65+j*.25);group.add(twig)}
+ };
+ sphere(snow,.66,.66);sphere(snow,.46,1.53);sphere(snow,.31,2.19);
+ cylinder(dark,.36,.36,.1,2.49);cylinder(dark,.25,.29,.48,2.75);cylinder(red,.255,.255,.09,2.57);
+ const scarf=new T.Mesh(new T.TorusGeometry(.43,.075,9,28),red);scarf.rotation.x=Math.PI/2;scarf.position.y=1.77;group.add(scarf);
+ const scarfTail=new T.Mesh(new T.BoxGeometry(.17,.48,.1),red);scarfTail.position.set(.25,1.55,-.36);scarfTail.rotation.z=-.18;group.add(scarfTail);
+ sphere(coal,.055,2.25,-.276,-.115);sphere(coal,.055,2.25,-.276,.115);
+ for(let i=0;i<3;i++)sphere(coal,.065,1.62-i*.22,-.43);
+ const nose=new T.Mesh(new T.ConeGeometry(.075,.3,10),carrot);nose.position.set(0,2.13,-.42);nose.rotation.x=-Math.PI/2;group.add(nose);
+ for(let i=0;i<5;i++){const xoff=(i-2)*.075;sphere(coal,.022,2.02-Math.abs(i-2)*.025,-.29,xoff)}
+ arm(-1);arm(1);
+ group.position.set(x,0,z);group.rotation.y=rnd(0,Math.PI*2);group.scale.setScalar(rnd(.92,1.08));scene.add(group);
+ christmasSnowmen.push({group,index,materials:[snow,dark,coal,carrot,red,wood]});
+}
+function spawnChristmasEventDecorations(){
+ if(christmasDecorationsSpawned||!christmasWorldReady)return;
+ christmasDecorationsSpawned=true;
+ const occupied=[],kinds=['I','O','T','S','Z','J','L'],minoCount=deviceType==='mobile'?20:30;
+ for(let i=0;i<minoCount;i++){
+  const spot=christmasSpot(occupied,6.2);if(!spot)break;
+  occupied.push(spot);createChristmasMino(kinds[i%kinds.length],spot.x,spot.z,i);
+ }
+ const snowmanCount=deviceType==='mobile'?8:12;
+ for(let i=0;i<snowmanCount;i++){
+  const spot=christmasSpot(occupied,4.6);if(!spot)break;
+  occupied.push(spot);createChristmasSnowman(spot.x,spot.z,i);
+ }
+}
+function updateChristmasMinos(dt){
+ if(!christmasEventActive)return;
+ for(const piece of christmasFallingMinos){
+  if(piece.delay>0){piece.delay=Math.max(0,piece.delay-dt);continue}
+  if(piece.landed)continue;
+  piece.vy-=19*dt;piece.group.position.y+=piece.vy*dt;
+  piece.group.rotation.x+=piece.spin*dt*.22;piece.group.rotation.z+=piece.spin*dt*.17;
+  if(piece.group.position.y<=.4){
+   piece.group.position.y=.4;piece.vy=0;piece.landed=true;piece.group.rotation.x=0;piece.group.rotation.z=0;
+  }
+ }
+}
 function initWeather(){
  const density=[.35,.55,.82,1][S.q],count=Math.max(64,Math.round((deviceType==='mobile'?220:680)*density)),positions=new Float32Array(count*4*3),indices=new Uint16Array(count*6),drops=[];
  for(let i=0;i<count;i++){
@@ -1170,6 +1356,7 @@ function buildWorld(){
  premiumVisualUpgrade();buildNightLighting();initWeather();
  for(const c of C)if(c.y1==0&&c.y2>=1.2&&c.y2<=3&&c.x2-c.x1<12){const cx=(c.x1+c.x2)/2,cz=(c.z1+c.z2)/2;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])CP.push([cx+dx*((c.x2-c.x1)/2+.9),cz+dz*((c.z2-c.z1)/2+.9)])}
  W.push([-9,-9],[9,9],[-9,9],[9,-9],[0,-20],[0,20],[20,0],[-20,0]);
+christmasWorldReady=true;updateChristmasEvent();
  const label=$('mapRotationLabel');if(label)label.textContent=activeMap==='harbor'?'TODAY\'S MAP · INDUSTRIAL HARBOR':'TODAY\'S MAP · NEON CITY';
 }
 function blocked(x,z,y,r,h){
@@ -1537,7 +1724,7 @@ function showRes(win){const t=Math.floor(gtime),en=S.lang==='en';$('rt').textCon
 function pause(){if(state!='play')return;clearIn();state='pause';$('friendChat').classList.remove('visible');if(document.pointerLockElement===R.domElement)document.exitPointerLock();show('pause')}
 function resume(){state='play';show(null);$('friendChat').classList.toggle('visible',mode===3||mode===4);lock()}
 const on=(i,f)=>{const el=$(i);if(el)el.addEventListener('click',f)};
-on('b1',()=>{ac();show('modes')});on('newsButton',()=>{back='title';show('newsScreen')});on('newsBack',()=>show('title'));on('b2',()=>{back='title';show('set')});on('b3',()=>{back='title';show('ctrl')});
+on('b1',()=>{ac();show('modes')});on('newsButton',()=>{back='title';show('newsScreen');updateChristmasEvent()});on('newsBack',()=>show('title'));on('christmasMovieButton',startChristmasMovie);on('christmasMovieClose',closeChristmasMovie);on('b2',()=>{back='title';show('set')});on('b3',()=>{back='title';show('ctrl')});
 on('m1',()=>start(1));on('m2',()=>start(2));on('partyModeButton',()=>openPartySetup());document.querySelectorAll('.bk').forEach(b=>b.onclick=()=>show(back=='pause'?'pause':'title'));
 on('p1',resume);on('p2',()=>{back='pause';show('set')});on('p3',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});on('o1',()=>showRes(false));on('r1',()=>{if(mode===4&&partyIsHost)startPartyMatch();else if(mode===4&&partyConn&&partyConn.open){state='title';if(localAvatar)localAvatar.g.visible=false;partySetLobbyStatus('ホストの開始を待っています。');show('partyLobby')}else start(mode,true)});on('r2',()=>{state='title';sendLocalPlayerState();$('friendChat').classList.remove('visible');if(mode===4)leavePartyRoom(false);show('title')});
 function syncUI(){$('s1').value=S.sens*10;$('s2').value=S.vol*100;$('s3').value=S.dist*100;$('s4').value=S.q;$('s5').checked=S.fx;$('playerIdSetting').value=playerId;$('deviceSelect').value=deviceType||'pc'}
@@ -1642,7 +1829,7 @@ window.addEventListener('gamepaddisconnected',()=>{gamepadName='';gamepadPrevBut
 
 let last=performance.now(),bobA=0,invTimer=0,netStateTimer=0,remoteSweepTimer=0;
 let lastLoopError='',loopErrorStreak=0,lastLoopErrorAt=0,composerDisabled=false,lastMeasuredFps=0;
-function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;updateWeather(dt);pollGamepad(dt);firing=mouseFiring||touchFiring||gamepadInput.fire;zoom=mouseZoom||touchZoom||gamepadInput.aim;japanClockTimer+=dt;if(japanClockTimer>=15){japanClockTimer=0;syncJapanTimeTheme(false)}
+function loop(now){requestAnimationFrame(loop);try{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;updateWeather(dt);updateChristmasEvent();updateChristmasSnow(dt);updateChristmasMinos(dt);pollGamepad(dt);firing=mouseFiring||touchFiring||gamepadInput.fire;zoom=mouseZoom||touchZoom||gamepadInput.aim;japanClockTimer+=dt;if(japanClockTimer>=15){japanClockTimer=0;syncJapanTimeTheme(false)}
 if(state=='play'&&!consoleVisible){gtime+=dt;pb=1;if(k.ArrowLeft)yaw+=2.2*dt*S.sens;if(k.ArrowRight)yaw-=2.2*dt*S.sens;if(k.ArrowUp)pitch=Math.min(1.35,pitch+1.6*dt*S.sens);if(k.ArrowDown)pitch=Math.max(-1.35,pitch-1.6*dt*S.sens);yaw-=gamepadInput.lookX*2.5*dt*S.sens;pitch=Math.max(-1.35,Math.min(1.35,pitch-gamepadInput.lookY*2.0*dt*S.sens));fT+=dt;fN++;if(fT>=2){const measuredFps=fN/fT;lastMeasuredFps=measuredFps;if(measuredFps<42&&dyn>.56){dyn=Math.max(.56,dyn-.12);resizeGameRenderer()}else if(measuredFps>57&&dyn<1){dyn=Math.min(1,dyn+.05);resizeGameRenderer()}fT=0;fN=0}
 const f=Math.max(-1,Math.min(1,(k.KeyW?1:0)-(k.KeyS?1:0)-gamepadInput.moveY)),s=Math.max(-1,Math.min(1,(k.KeyD?1:0)-(k.KeyA?1:0)+gamepadInput.moveX)),moving=f||s;const crouching=!!(gamepadInput.crouch||k.KeyC),bodyHeight=crouching?1.18:1.7;let sp=((k.ShiftLeft||gamepadInput.sprint)&&moving&&!zoom?7.8:4.8)*(zoom?.6:1)*(crouching?.58:1)*moveMultiplier;
 const flyActive=!!(consoleUnlocked&&flying);
@@ -1746,6 +1933,82 @@ updatePremiumAtmosphere(dt);
 }}
 document.addEventListener('mousedown',e=>{if(e.button==0&&!consoleVisible)firing=state=='play'&&locked});
 R.domElement.addEventListener('click',()=>{if(state==='play'&&mode===3&&!locked&&!consoleVisible)lock()});
+let christmasMovieRunning=false,christmasMovieFrame=0,christmasMovieStartedAt=0,christmasMovieSnow=[];
+function startChristmasMovie(){
+ const overlay=$('christmasMovie'),canvas=$('christmasMovieCanvas');if(!overlay||!canvas)return;
+ overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
+ christmasMovieRunning=true;christmasMovieStartedAt=performance.now();christmasMovieSnow=[];
+ for(let i=0;i<120;i++)christmasMovieSnow.push({x:Math.random(),y:Math.random(),speed:.12+Math.random()*.42,size:1+Math.random()*3,drift:(Math.random()-.5)*.08});
+ if(christmasMovieFrame)cancelAnimationFrame(christmasMovieFrame);
+ christmasMovieFrame=requestAnimationFrame(drawChristmasMovie);
+}
+function closeChristmasMovie(){
+ christmasMovieRunning=false;if(christmasMovieFrame)cancelAnimationFrame(christmasMovieFrame);christmasMovieFrame=0;
+ const overlay=$('christmasMovie');if(overlay){overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true')}
+}
+function drawChristmasMovie(now){
+ if(!christmasMovieRunning)return;
+ const canvas=$('christmasMovieCanvas'),ctx=canvas.getContext('2d'),w=innerWidth,h=innerHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const elapsed=(now-christmasMovieStartedAt)/1000,duration=26;
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#030916');sky.addColorStop(.55,'#102b42');sky.addColorStop(1,'#263d4a');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ const horizon=h*.72;
+ for(let i=0;i<42;i++){
+  const bw=w/32,seed=(i*73)%97,bh=h*(.12+(seed/97)*.27),x=i*bw-w*.08;
+  ctx.fillStyle=i%4===0?'#102a3b':'#0a1c2b';ctx.fillRect(x,horizon-bh,bw*.92,bh);
+  ctx.fillStyle='#4ddcf0';ctx.globalAlpha=.2;
+  for(let yy=horizon-bh+12;yy<horizon-8;yy+=18)for(let xx=x+7;xx<x+bw-5;xx+=13)if(((Math.floor(xx+yy)+i)%4)!==0)ctx.fillRect(xx,yy,4,6);
+  ctx.globalAlpha=1;
+ }
+ ctx.fillStyle='#091620';ctx.fillRect(0,horizon,w,h-horizon);
+ ctx.fillStyle='#9defff';ctx.globalAlpha=.22;ctx.fillRect(0,horizon,w,2);ctx.globalAlpha=1;
+ const tx=w*.5,base=h*.82,scale=Math.min(w,h)*.34;ctx.save();ctx.translate(tx,base);
+ for(let layer=0;layer<3;layer++){
+  const y=-scale*(.95-layer*.25),half=scale*(.29+layer*.12);
+  ctx.fillStyle=layer%2?'#0f704f':'#0b5c46';ctx.beginPath();ctx.moveTo(0,y-scale*.36);ctx.lineTo(half,0);ctx.lineTo(-half,0);ctx.closePath();ctx.fill();
+ }
+ ctx.fillStyle='#845331';ctx.fillRect(-scale*.06,0,scale*.12,scale*.18);
+ const lights=['#ffd34e','#ff6376','#5eeaff','#bd8cff'];
+ for(let i=0;i<24;i++){const yy=-scale*.1-(i%6)*scale*.14,xx=Math.sin(i*2.4)*scale*(.12+(i%3)*.07);ctx.fillStyle=lights[i%lights.length];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;ctx.beginPath();ctx.arc(xx,yy,Math.max(2,scale*.014),0,Math.PI*2);ctx.fill()}
+ ctx.shadowBlur=0;ctx.fillStyle='#ffe28a';ctx.font='bold '+Math.max(18,scale*.12)+'px sans-serif';ctx.textAlign='center';ctx.fillText('★',0,-scale*1.02);ctx.restore();
+ const palettes=['#45eaff','#ffd34e','#b77cff','#67ed9a','#ff5e72','#568cff','#ffa34f'],patterns=[[[-1.5,0],[-.5,0],[.5,0],[1.5,0]],[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]],[[-1,0],[0,0],[1,0],[0,1]],[[0,0],[1,0],[-1,1],[0,1]]];
+ for(let i=0;i<15;i++){
+  const phase=(elapsed*.22+i*.113)%1,y=-h*.1+phase*h*1.1,x=(.1+((i*37)%79)/100)*w,size=Math.max(10,Math.min(w,h)*.022),pattern=patterns[i%patterns.length];
+  for(const [px,py] of pattern){ctx.fillStyle=palettes[i%palettes.length];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;ctx.fillRect(x+px*size-size*.46,y+py*size-size*.46,size*.9,size*.9);ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1.5;ctx.strokeRect(x+px*size-size*.46,y+py*size-size*.46,size*.9,size*.9)}
+ }
+ ctx.shadowBlur=0;
+ if(elapsed>12){
+  const reveal=Math.min(1,(elapsed-12)/3),sx=w*.77,sy=h*.79,unit=Math.min(w,h)*.105;
+  ctx.save();ctx.globalAlpha=reveal;ctx.fillStyle='#edf8ff';ctx.shadowColor='#b8f2ff';ctx.shadowBlur=18;
+  ctx.beginPath();ctx.arc(sx,sy-unit*.55,unit*.54,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sx,sy-unit*1.5,unit*.39,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sx,sy-unit*2.2,unit*.28,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;ctx.fillStyle='#111923';ctx.beginPath();ctx.arc(sx-unit*.1,sy-unit*2.25,unit*.035,0,Math.PI*2);ctx.arc(sx+unit*.1,sy-unit*2.25,unit*.035,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ff8b2d';ctx.beginPath();ctx.moveTo(sx,sy-unit*2.15);ctx.lineTo(sx+unit*.25,sy-unit*2.1);ctx.lineTo(sx,sy-unit*2.05);ctx.fill();
+  ctx.fillStyle='#b62942';ctx.fillRect(sx-unit*.34,sy-unit*1.72,unit*.68,unit*.12);
+  ctx.fillStyle='#172431';ctx.fillRect(sx-unit*.31,sy-unit*2.52,unit*.62,unit*.08);ctx.fillRect(sx-unit*.2,sy-unit*2.82,unit*.4,unit*.32);ctx.restore();
+ }
+ for(const flake of christmasMovieSnow){
+  flake.y+=flake.speed*.016;flake.x+=flake.drift*.016;if(flake.y>1.02){flake.y=-.02;flake.x=Math.random()}if(flake.x<0)flake.x=1;if(flake.x>1)flake.x=0;
+  ctx.fillStyle='#f4fcff';ctx.globalAlpha=.38+flake.size*.17;ctx.beginPath();ctx.arc(flake.x*w,flake.y*h,flake.size,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ const titleBox=$('.christmas-movie-title');
+ const fadeIn=Math.min(1,Math.max(0,elapsed/.8)),fadeOut=Math.min(1,Math.max(0,(duration-elapsed)/1));
+ let eyebrow='A SPECIAL EVENT',headline='CHRISTMAS IS COMING',subline='12.20 // 03:00 JST';
+ if(elapsed>=4&&elapsed<9){eyebrow='THE CITY WILL CHANGE';headline='LET IT SNOW';subline='A WINTER NIGHT IN NEON DISTRICT'}
+ else if(elapsed>=9&&elapsed<15){eyebrow='A NEW SHAPE FALLS FROM THE SKY';headline='TETROMINO DROP';subline='SEVEN SHAPES · ALL OVER THE MAP'}
+ else if(elapsed>=15&&elapsed<20){eyebrow='MAKE A NEW FRIEND';headline='SNOWMEN ARE HERE';subline='FIND THEM THROUGHOUT THE CITY'}
+ else if(elapsed>=20){eyebrow='THE EVENT BEGINS';headline='CHRISTMAS EVENT';subline='DECEMBER 20 · 03:00 JST'}
+ if($('christmasMovieEyebrow').textContent!==eyebrow)$('christmasMovieEyebrow').textContent=eyebrow;
+ if($('christmasMovieHeadline').textContent!==headline)$('christmasMovieHeadline').textContent=headline;
+ if($('christmasMovieSubline').textContent!==subline)$('christmasMovieSubline').textContent=subline;
+ if(titleBox)titleBox.style.opacity=String(fadeIn*fadeOut);
+ const progress=$('christmasMovieProgress');if(progress)progress.style.width=(Math.min(1,elapsed/duration)*100)+'%';
+ if(elapsed>=duration){$('christmasMovieHeadline').textContent='SEE YOU IN THE SNOW';$('christmasMovieSubline').textContent='NEON DISTRICT · WINTER FESTIVAL 2026'}
+ christmasMovieFrame=requestAnimationFrame(drawChristmasMovie);
+}
 /* ---------- init ---------- */
 /* ---------- language ---------- */
 function applyLanguage(){
@@ -1762,7 +2025,7 @@ function applyLanguage(){
   };
   const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};
   ['b1','b2','b3','b4','m1','m2','p1','p2','p3','o1','r1','r2','partyModeButton'].forEach(id=>{if(t[id])set(id,t[id])});
-  set('consoleClose',t.close);set('partyModeButton',t.party);set('runCommand',t.run);set('sendMessage',t.send);set('showHelp',t.list);
+  set('consoleClose',t.close);set('partyModeButton',t.party);set('christmasMovieButton',en?'WATCH EVENT MOVIE':'ムービーを見る');set('christmasMovieClose',en?'CLOSE MOVIE':'ムービーを閉じる');set('runCommand',t.run);set('sendMessage',t.send);set('showHelp',t.list);
   const consoleHead=document.querySelector('#consoleHead span');if(consoleHead)consoleHead.textContent=en?'CODE EDITOR · P : SHOW / HIDE':'開発者コンソール · Pキーで表示 / 非表示';
   const consoleLabels=document.querySelectorAll('#consoleWindow .console-label');if(consoleLabels[0])consoleLabels[0].textContent=en?'GAME SCRIPT / COMMAND':'ゲームコード / コマンド';if(consoleLabels[1])consoleLabels[1].textContent=en?'GLOBAL MESSAGE / SEND TO ALL PLAYERS':'全プレイヤーへのメッセージ';
   const setupHead=document.querySelector('#idSetup h2');if(setupHead)setupHead.textContent=en?'PLAYER ID':'プレイヤーID';const setupP=document.querySelectorAll('#idSetup p');if(setupP[0])setupP[0].textContent=en?'Set the ID displayed above your character':'ゲーム内で表示するIDを設定してください';if(setupP[1])setupP[1].textContent=en?'1–16 characters; Japanese and Latin text are supported':'日本語・英数字など／1〜16文字';
