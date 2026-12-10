@@ -2008,6 +2008,7 @@ function drawChristmasMovie(now){
  if(titleBox)titleBox.style.opacity=String(fadeIn*fadeOut);
  const progress=$('christmasMovieProgress');if(progress)progress.style.width=(Math.min(1,elapsed/duration)*100)+'%';
  if(elapsed>=duration){
+  if(titleBox)titleBox.style.opacity='1';
   $('christmasMovieHeadline').textContent='SEE YOU IN THE SNOW';
   $('christmasMovieSubline').textContent='NEON DISTRICT · WINTER FESTIVAL 2026';
   if(progress)progress.style.width='100%';
@@ -2048,6 +2049,7 @@ function applyLanguage(){
   if(newsDesc)newsDesc.textContent=en?'Snow will cover the city, colorful tetrominoes will fall from the sky, and snowmen will appear throughout the map.':'街に雪が降り、カラフルなテトリミノが空から降ってくる特別イベント。マップ各地に雪だるまも登場します。';
   if(newsCountLabel)newsCountLabel.textContent=en?'EVENT COUNTDOWN · DECEMBER 20, 03:00 JST':'EVENT COUNTDOWN · 日本時間 12月20日 03:00';
   const newsBack=$('newsBack');if(newsBack)newsBack.textContent=en?'BACK TO LOBBY':'ロビーへ戻る';
+  const eventStatus=$('christmasEventStatus');if(eventStatus)eventStatus.textContent=christmasEventActive?(en?'Event live! Snow, tetrominoes and snowmen are now in the map.':'イベント開催中！雪とテトリミノがマップに出現しています。'):(en?'Starts December 20, 2026 at 03:00 JST.':'開催日時：2026年12月20日 03:00（日本時間）');
   const qOpts=$('s4').options;['Low','Medium','High','Ultra'].forEach((v,i)=>{if(en&&qOpts[i])qOpts[i].textContent=v});if(!en)['低画質','中画質','高画質','最高画質'].forEach((v,i)=>{if(qOpts[i])qOpts[i].textContent=v});$('langSelect').value=S.lang;$('consoleCommand').placeholder=en?'// Type a game command here\nフレンドマッチをロックして':'// ここにゲームコマンドを書く\nフレンドマッチをロックして';$('consoleMessage').placeholder=en?'Write a message for every connected player':'ここに全プレイヤーへ送るメッセージを書いてください';$('friendChatInput').placeholder=en?'Type a message...':'メッセージを入力...';updateFriendModeButton();save();
 }
 function updateInventory(){
