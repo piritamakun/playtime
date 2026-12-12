@@ -3048,42 +3048,6 @@ function attachHostConnection(conn){
   if(conn.open){try{conn.send({type:'snapshot',friendUnlocked,weather:{rain:isRaining,remaining:rainRemaining},players:[...(state==='play'&&mode===3?[playerSnapshot()]:[]),...Array.from(playerStates.values()).slice(0,23)]})}catch(e){}}
   updatePeerStatus();
 }
-function becomeHost(peer){
-  roomPeer=peer;roomRole='host';hostConn=null;meshConnections.clear();hostConnections.clear();peer.on('connection',attachHostConnection);peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});peer.on('error',e=>{console.warn('PeerJS host error',e);addRuntimeError(e||'PeerJS host error','warn','p2p-host');updatePeerStatus()});updatePeerStatus();
-}
-function connectToHost(){
-  if(roomRole!=='guest'||!roomPeer||roomPeer.destroyed||hostConn&&hostConn.open)return;
-  try{
-    const conn=roomPeer.connect(ROOM_PEER_ID,{reliable:true,metadata:{playerId:playerId||'PLAYER'}});hostConn=conn;
-    conn.on('open',()=>{conn.send({...playerSnapshot(),type:'hello'});conn.send({type:'snapshotRequest'});updatePeerStatus()});
-    conn.on('data',handleGuestPacket);
-    conn.on('close',()=>{if(hostConn===conn)hostConn=null;updatePeerStatus();scheduleReconnect()});
-    conn.on('error',err=>{addRuntimeError(err||'Global host connection error','warn','p2p-global-conn');if(hostConn===conn)hostConn=null;updatePeerStatus();scheduleReconnect()});
-  }catch(e){hostConn=null;updatePeerStatus();scheduleReconnect()}
-}
-function scheduleReconnect(){if(netReconnectTimer)clearTimeout(netReconnectTimer);netReconnectTimer=setTimeout(()=>{if(roomRole==='guest'&&!hostConn)connectToHost();if(roomRole==='guest'&&!hostConn)tryBecomeHost()},2800)}
-function tryBecomeHost(){
-  if(netElectionBusy||roomRole!=='guest'||!window.Peer)return;netElectionBusy=true;
-  let candidate;try{candidate=new Peer(ROOM_PEER_ID,{debug:0})}catch(e){netElectionBusy=false;return}
-  let settled=false;candidate.on('open',()=>{settled=true;netElectionBusy=false;if(roomPeer&&roomPeer!==candidate){try{roomPeer.destroy()}catch(e){}}becomeHost(candidate)});
-  candidate.on('error',()=>{if(!settled){settled=true;netElectionBusy=false;try{candidate.destroy()}catch(e){}}});
-  setTimeout(()=>{if(!settled){settled=true;netElectionBusy=false;try{candidate.destroy()}catch(e){}}},6500);
-}
-function becomeGuest(){
-  let peer;try{peer=new Peer(undefined,{debug:0})}catch(e){roomRole='offline';updatePeerStatus();return}
-  peer.on('connection',attachMeshConnection);
-  peer.on('open',()=>{roomPeer=peer;roomRole='guest';updatePeerStatus();connectToHost()});
-  peer.on('error',e=>{console.warn('PeerJS guest error',e);addRuntimeError(e||'PeerJS guest error','warn','p2p-guest');if(!roomPeer){roomRole='offline';updatePeerStatus()}});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-}
-function initNetwork(){
-  if(!window.Peer){roomRole='offline';const status='P2P OFFLINE · PEERJS CDN UNAVAILABLE';$('peerStatus').textContent=status;if($('lobbyStatus'))$('lobbyStatus').textContent=status;return}
-  roomRole='starting';updatePeerStatus();let candidate;
-  try{candidate=new Peer(ROOM_PEER_ID,{debug:0})}catch(e){becomeGuest();return}
-  let settled=false;candidate.on('open',()=>{settled=true;becomeHost(candidate)});
-  candidate.on('error',e=>{if(settled)return;settled=true;try{candidate.destroy()}catch(err){}becomeGuest()});
-  setTimeout(()=>{if(!settled){settled=true;try{candidate.destroy()}catch(e){}becomeGuest()}},9000);
-}
 function sendRoomPacket(packet){
   if(!packet)return 0;
   if((mode===3||mode===4)&&window.FBNet){
