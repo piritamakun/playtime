@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07101f">
+<title>CastBridge 5 | Firebase設定済み・クラウド中継</title>
+<style>
+:root{color-scheme:dark;--bg:#07101f;--panel:#101d33;--panel2:#0b172a;--line:#263c5c;--txt:#edf4ff;--muted:#9eafca;--blue:#8ea0ff;--cyan:#56d9d0;--green:#54d6a0;--red:#ff8295;--amber:#f0c879}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(900px 500px at 95% -12%,#27386c 0,transparent 65%),linear-gradient(145deg,#060b16,#0b1830 65%,#07101d);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}body{padding:20px 14px 34px}.wrap{max-width:980px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 18px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#9a9dff,#55ded0);color:#071222;font-weight:1000;font-size:22px}.brand h1{font-size:19px;margin:0}.brand small{display:block;margin-top:3px;color:var(--muted);font-size:10px;letter-spacing:.12em}.badge{border:1px solid #395274;background:#132542;padding:7px 11px;border-radius:50px;font-size:11px;color:#d9e6ff}.hero,.card{border:1px solid var(--line);border-radius:19px;background:linear-gradient(180deg,#12213a,#0d192c);box-shadow:0 16px 48px #0004}.hero{padding:22px;margin-bottom:15px}.eyebrow{font-size:10px;letter-spacing:.18em;color:var(--cyan);font-weight:900}.hero h2{font-size:clamp(24px,4.5vw,35px);line-height:1.16;margin:9px 0}.hero p{color:#bac9e0;line-height:1.7;font-size:13px;margin:0}.route{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:9px;align-items:center;margin-top:18px}.route div:not(.arrow){background:#091426;border:1px solid #2e4567;border-radius:12px;text-align:center;padding:11px 8px;font-weight:800;font-size:13px}.route small{display:block;color:var(--muted);font-size:10px;font-weight:500;margin-top:3px}.arrow{color:var(--cyan);font-size:19px}.notice{padding:12px 14px;border:1px solid #7a6130;border-radius:13px;background:#2c2518;color:#f5e2b8;font-size:12px;line-height:1.65;margin:14px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.card{padding:18px;min-width:0}.card h3{font-size:18px;margin:0 0 5px}.desc{font-size:12px;color:var(--muted);line-height:1.65;margin:0 0 13px}.tag{display:inline-block;margin-bottom:9px;padding:5px 9px;border-radius:30px;border:1px solid #4b6094;background:#25355e;color:#d8ddff;font-size:10px;font-weight:850;letter-spacing:.08em}.tag.green{background:#123a35;border-color:#286b5d;color:#b5f2dc}.btn{border:0;border-radius:11px;padding:12px 14px;min-height:44px;width:100%;font-size:13px;font-weight:850;cursor:pointer;background:linear-gradient(100deg,#949aff,#53d9d0);color:#071322}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.secondary{background:#1c2d4b;border:1px solid #40577c;color:#edf3ff}.btn.danger{background:#482330;border:1px solid #784555;color:#ffe4e9}.btnrow{display:flex;gap:8px;margin-top:9px}.btnrow>*{flex:1}.field{margin:12px 0 7px;display:block;font-size:12px;font-weight:800;color:#d7e3f7}input{width:100%;min-height:43px;border:1px solid #354d70;border-radius:10px;background:#071326;color:#edf4ff;padding:10px 12px;font:13px system-ui;outline:none}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #8ea0ff24}.roomrow{display:grid;grid-template-columns:1fr auto;gap:8px}.roomrow .btn{width:auto;min-width:110px}.status{display:flex;gap:9px;align-items:flex-start;padding:11px 12px;border:1px solid #2b405f;border-radius:11px;background:#091427;color:#c8d5ea;font-size:12px;line-height:1.6;margin-top:12px}.dot{width:8px;height:8px;border-radius:50%;background:#8291aa;flex:none;margin-top:5px}.dot.ok{background:var(--green);box-shadow:0 0 10px #54d6a066}.dot.wait{background:var(--amber)}.dot.bad{background:var(--red)}.hint{font-size:11px;line-height:1.6;color:#93a6c5;margin:8px 0}.stage{position:relative;margin-top:12px;aspect-ratio:16/9;background:#02050a;border:1px solid #3a4e70;border-radius:13px;overflow:hidden;display:grid;place-items:center}.stage img{width:100%;height:100%;object-fit:contain;display:block}.empty{color:#8292ae;font-size:12px;text-align:center;padding:20px}.stage:fullscreen,.stage:-webkit-full-screen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;z-index:2147483647!important;display:grid!important;place-items:center!important}.stage:fullscreen img,.stage:-webkit-full-screen img{width:100vw!important;height:100vh!important;object-fit:contain!important;background:#000!important}.foot{font-size:10px;color:#8092b0;text-align:center;line-height:1.7;margin:16px auto 0}.hidden{display:none!important}details{margin-top:14px}summary{cursor:pointer;font-size:12px;font-weight:800;color:#dce8fb}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#071326;border:1px solid #354d70;border-radius:10px;padding:12px;color:#dfeaff;font-size:11px;line-height:1.5}.projectionHint{font-size:11px;color:#a5b5cd;margin-top:8px}
+@media(max-width:760px){body{padding:12px 10px 28px}.grid{grid-template-columns:1fr}.hero{padding:17px}.card{padding:15px}.route{grid-template-columns:1fr;gap:6px}.arrow{transform:rotate(90deg);text-align:center;line-height:14px}.top{margin-bottom:12px}.badge{font-size:9px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><div class="logo">C</div><div><h1>CastBridge 5</h1><small>FIREBASE CLOUD RELAY · NO P2P</small></div></div><div class="badge" id="capBadge">対応状況を確認中</div></header>
+<section class="hero">
+ <div class="eyebrow">CASTBRIDGE 5 · SIMPLE SCREEN DELIVERY</div>
+ <h2>iPadから送って、Windowsで受け取る。</h2>
+ <p>接続コードは8桁だけ。iPadの画面をJPEGフレームにして、組み込み済みのFirebase Realtime Databaseへ送ります。Windowsは同じFirebaseから受信します。端末間の直接通信・WebRTC・P2Pは使用しません。</p>
+ <div class="route"><div>iPad<small>画面を共有</small></div><div class="arrow">→</div><div>Firebase<small>クラウド中継</small></div><div class="arrow">→</div><div>Windows → HDMI<small>プロジェクターへ表示</small></div></div>
+</section>
+<div class="notice"><b>方式と画質について：</b>このHTML版は動画ストリームを直接中継するのではなく、画面をJPEG画像として定期送信する方式です。P2Pは完全に使いません。その代わり、滑らかな動画や60fpsにはなりません。静止した資料・スライドの投影向けです。動きの多い動画を滑らかに映すには、別途SFU等のメディア中継サーバーが必要です。</div>
+<section class="card" style="margin-bottom:15px">
+ <div class="tag">設定済み · FIREBASE</div>
+ <h3>Firebaseは自動設定されています</h3>
+ <p class="desc">Firebaseの接続設定はHTMLに組み込み済みです。ログインやアカウント作成は不要です。</p>
+ <div class="status"><span class="dot" id="firebaseDot"></span><span id="firebaseStatus">Firebase未接続。「Firebase接続テスト」または「新しい接続コードを作る」を押してください。</span></div>
+ <button class="btn secondary" id="testFirebase" type="button" style="margin-top:10px">Firebase接続テスト</button>
+ <details><summary>Firebase Consoleで最初に一度だけ必要な設定</summary>
+  <p class="hint">1. ログイン機能は使用しません。Realtime Databaseの公開ルールで、このページから直接読み書きします。</p>
+  <p class="hint">2. Realtime Databaseで asia-southeast1 のデータベースが作成されていることを確認します。</p>
+  <p class="hint">3. 必要な場合は、CastBridgeの保存場所だけを公開する次のルールを設定してください。接続コードは他人に公開しないでください。</p>
+  <pre>{
+  "rules": {
+    "rooms": {
+      ".read": true,
+      ".write": true
+    },
+    "castbridge": {
+      "rooms": {
+        "$roomId": {
+          ".read": true,
+          ".write": true
+        }
+      }
+    }
+  }
+}</pre>
+  <p class="hint">このHTMLは、画像の設定に合わせて /castbridge/rooms/$roomId を使用します。$roomId の許可はその部屋配下の meta と frame にも引き継がれます。公開ルールでは第三者もデータを閲覧・上書き・削除できるため、テスト用途に限定してください。</p>
+  <p class="hint">FirebaseのAPIキーはブラウザーに含まれる公開クライアント設定です。データへのアクセス許可はRealtime Databaseルールで制御されます。</p>
+ </details>
+</section>
+<div class="grid">
+ <section class="card">
+  <div class="tag green">iPad · 送信側</div>
+  <h3>部屋を作成して画面共有</h3>
+  <p class="desc">ボタン1つで8桁コードを作ります。Windows側にコードを入力してもらい、そのあと画面共有を開始します。</p>
+  <button class="btn" id="createRoom" type="button">新しい接続コードを作る</button>
+  <label class="field" for="roomCode">接続コード</label>
+  <div class="roomrow"><input id="roomCode" type="text" inputmode="numeric" maxlength="8" placeholder="部屋作成後に表示" autocomplete="one-time-code"><button class="btn secondary" id="copyCode" type="button" disabled>コピー</button></div>
+  <div class="btnrow"><button class="btn" id="startShare" type="button" disabled>iPadの画面を共有</button><button class="btn danger" id="stopShare" type="button" disabled>共有停止</button></div>
+  <button class="btn secondary" id="endRoom" type="button" disabled style="margin-top:9px">部屋を終了して削除</button>
+  <div class="status"><span class="dot" id="senderDot"></span><span id="senderStatus">先に接続コードを作成してください。</span></div>
+  <p class="hint">共有開始時にiPadOSの画面収録許可が表示されたら許可してください。iPadOS 27以降のSafariで画面共有APIが利用できることを確認してください。</p>
+ </section>
+ <section class="card">
+  <div class="tag">Windows · 受信側</div>
+  <h3>コードを入力して接続</h3>
+  <p class="desc">iPadに表示された8桁コードを入力します。接続後は受信した最新画面が自動表示されます。</p>
+  <label class="field" for="joinCode">iPadに表示されたコード</label>
+  <input id="joinCode" type="text" inputmode="numeric" maxlength="8" placeholder="例：48271635" autocomplete="one-time-code">
+  <div class="btnrow"><button class="btn" id="joinRoom" type="button">接続する</button><button class="btn secondary" id="leaveRoom" type="button" disabled>接続解除</button></div>
+  <div class="status"><span class="dot" id="receiverDot"></span><span id="receiverStatus">接続コードを入力してください。</span></div>
+  <div class="stage" id="receiveStage"><div class="empty" id="receiveEmpty">接続するとiPadの画面がここに表示されます。</div><img id="remoteFrame" class="hidden" alt="iPadから受信した画面"></div>
+  <div class="btnrow"><button class="btn secondary" id="fullscreen" type="button" disabled>投影を全画面表示</button></div>
+  <div class="projectionHint">全画面中にキーボードの <b>K</b> を押すと全画面を解除します。</div>
+ </section>
+</div>
+<section class="card" style="margin-top:15px">
+ <div class="tag">SYSTEM CHECK</div>
+ <h3>システム診断</h3>
+ <p id="diagnostic" class="desc">ブラウザー機能を確認しています。</p>
+ <div class="hint">通信の流れ：iPadの画面取得 → JPEG圧縮 → Firebase Realtime Databaseへ書き込み → Windowsのリアルタイム監視 → 画像表示。P2P・WebRTC・ICE・STUN/TURNは使用しません。</div>
+</section>
+<p class="foot">CastBridge 5 · Firebase Realtime Database only · P2P / WebRTC disabled · Screen sharing requires HTTPS. iPadの画面共有は対応OS・ブラウザーに依存します。</p>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getDatabase, ref, get, set, update, onValue, remove, onDisconnect } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+const $ = (id) => document.getElementById(id);
+const firebaseConfig = {
+  apiKey: "AIzaSyDiYH0VPycuHVP9HqG5hKoyRgHN3WHz-Q",
+  databaseURL: "https://piritama-8ffbd-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "piritama-8ffbd",
+  storageBucket: "piritama-8ffbd.firebasestorage.app",
+  messagingSenderId: "1491890422051",
+  appId: "1:4918900422051:web:416afd9bd3e805eb865c96"
+};
+const FRAME_INTERVAL_MS = 900;
+const MAX_EDGE = 1280;
+const MAX_FRAME_CHARS = 650000;
+let app, db;
+let activeRoom = "";
+let activeRole = "";
+let senderStream = null;
+let senderVideo = null;
+let captureTimer = 0;
+let heartbeatTimer = 0;
+let captureBusy = false;
+let lastFrameData = "";
+let frameSeq = 0;
+let stopMetaWatch = null;
+let stopFrameWatch = null;
+
+function setStatus(kind, message, mood="") {
+  const map = kind === "firebase" ? ["firebaseStatus","firebaseDot"] : kind === "sender" ? ["senderStatus","senderDot"] : ["receiverStatus","receiverDot"];
+  $(map[0]).textContent = message;
+  $(map[1]).className = "dot" + (mood ? " " + mood : "");
+}
+function friendlyError(error) {
+  const code = String(error?.code || "");
+  const message = String(error?.message || "");
+  if (code.includes("database/permission-denied") || code.includes("PERMISSION_DENIED")) {
+    return "Realtime Databaseの読み書きが拒否されました。Firebase Consoleのルールで /castbridge/rooms/$roomId 配下の .read と .write が true か確認してください。";
+  }
+  if (/api.?key|invalid-api-key|API_KEY_INVALID/i.test(code + " " + message)) {
+    return "Firebase APIキーが拒否されました。HTML内のapiKeyと、Firebase ConsoleでこのRealtime Databaseに紐づくWebアプリの設定値を照合してください。AuthenticationはこのHTMLでは使用していません。";
+  }
+  if (code.includes("network") || /network|failed to fetch|offline/i.test(message)) {
+    return "Firebaseに接続できません。インターネット接続、学校ネットワークの制限、Realtime Database URLを確認してください。";
+  }
+  if (code.includes("invalid-url") || /databaseURL/i.test(message)) {
+    return "Realtime Database URLが正しくありません。Firebase Consoleに表示される asia-southeast1 のURLを確認してください。";
+  }
+  if (code.includes("app/duplicate-app")) {
+    return "Firebaseアプリが重複して初期化されました。ページを再読み込みしてください。";
+  }
+  if (error?.name === "NotAllowedError" || error?.name === "AbortError") {
+    return "画面共有がキャンセルされたか、ブラウザーで許可されませんでした。もう一度共有ボタンを押して画面収録を許可してください。";
+  }
+  if (error?.name === "NotFoundError") {
+    return "共有できる画面が見つかりませんでした。ブラウザーの画面共有機能を確認してください。";
+  }
+  return message || code || "Firebase Realtime Databaseでエラーが発生しました。プロジェクト設定とデータベースルールを確認してください。";
+}
+async function ensureFirebase() {
+  if (!app) {
+    app = initializeApp(firebaseConfig, "castbridge-5-cloud-relay");
+    db = getDatabase(app);
+  }
+  setStatus("firebase", "Firebase Realtime Databaseに接続しています（ログイン不要）。", "wait");
+  return db;
+}
+function roomRef(code) { return ref(db, `castbridge/rooms/${code}`); }
+function metaRef(code) { return ref(db, `castbridge/rooms/${code}/meta`); }
+function frameRef(code) { return ref(db, `castbridge/rooms/${code}/frame`); }
+function validCode(code) { return /^\d{8}$/.test(code); }
+function makeRoomCode() {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return String(values[0] % 100000000).padStart(8, "0");
+}
+function detachListeners() {
+  if (stopMetaWatch) stopMetaWatch();
+  if (stopFrameWatch) stopFrameWatch();
+  stopMetaWatch = stopFrameWatch = null;
+}
+function showMeta(meta) {
+  if (!meta) return;
+  const last = Number(meta.senderLastSeen || meta.createdAt || 0);
+  const senderRecent = Date.now() - last < 15000;
+  if (meta.senderStatus === "streaming" && senderRecent) {
+    setStatus("receiver", "iPadから画面を受信しています。", "ok");
+  } else if (meta.senderStatus === "offline" || !senderRecent) {
+    setStatus("receiver", "iPad側がオフライン、または共有が停止しています。", "wait");
+  } else {
+    setStatus("receiver", "部屋に接続しました。iPadで画面共有を開始してください。", "wait");
+  }
+}
+function watchRoom(code, role) {
+  detachListeners();
+  stopMetaWatch = onValue(metaRef(code), (snapshot) => {
+    const meta = snapshot.val();
+    if (!meta) {
+      setStatus(role, "部屋が終了または削除されました。", "bad");
+      if (role === "receiver") { $("remoteFrame").classList.add("hidden"); $("receiveEmpty").classList.remove("hidden"); }
+      return;
+    }
+    if (role === "receiver") {
+      showMeta(meta);
+      if (meta.senderStatus !== "streaming") {
+        $("remoteFrame").removeAttribute("src");
+        $("remoteFrame").classList.add("hidden");
+        $("receiveEmpty").classList.remove("hidden");
+        $("fullscreen").disabled = true;
+      }
+    }
+    if (role === "sender" && meta.receiverStatus === "online") setStatus("sender", "Windowsが接続しました。画面共有を開始できます。", "ok");
+    if (role === "sender" && meta.receiverStatus !== "online" && meta.senderStatus !== "streaming") setStatus("sender", "部屋を作成しました。Windowsで8桁コードを入力してください。", "wait");
+  });
+  if (role === "receiver") {
+    stopFrameWatch = onValue(frameRef(code), (snapshot) => {
+      const data = snapshot.val();
+      if (typeof data !== "string" || !data.startsWith("data:image/jpeg;base64,")) return;
+      if ($("remoteFrame").src === data) return;
+      $("remoteFrame").src = data;
+      $("remoteFrame").classList.remove("hidden");
+      $("receiveEmpty").classList.add("hidden");
+      $("fullscreen").disabled = false;
+      setStatus("receiver", "最新の画面を受信しました。", "ok");
+    });
+  }
+}
+async function createRoom() {
+  try {
+    if (activeRoom) await leaveRoom();
+    await ensureFirebase();
+    setStatus("sender", "接続コードを作成しています…", "wait");
+    let code = "";
+    for (let i = 0; i < 8; i++) {
+      const candidate = makeRoomCode();
+      const existing = await get(roomRef(candidate));
+      if (!existing.exists()) { code = candidate; break; }
+    }
+    if (!code) throw new Error("空いている部屋コードを作れませんでした。もう一度お試しください。");
+    const now = Date.now();
+    await set(metaRef(code), { createdAt: now, senderLastSeen: now, senderStatus: "waiting", receiverStatus: "offline", frameSeq: 0 });
+    await remove(frameRef(code));
+    activeRoom = code;
+    activeRole = "sender";
+    frameSeq = 0;
+    lastFrameData = "";
+    $("roomCode").value = code;
+    $("joinCode").value = code;
+    $("copyCode").disabled = false;
+    $("endRoom").disabled = false;
+    $("startShare").disabled = !navigator.mediaDevices?.getDisplayMedia;
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    heartbeatTimer = window.setInterval(() => update(metaRef(code), { senderLastSeen: Date.now() }).catch(() => {}), 5000);
+    await onDisconnect(roomRef(code)).remove();
+    watchRoom(code, "sender");
+    setStatus("sender", "部屋を作成しました。8桁コードをWindowsに入力してください。", "ok");
+  } catch (error) {
+    setStatus("sender", friendlyError(error), "bad");
+    setStatus("firebase", friendlyError(error), "bad");
+  }
+}
+async function joinRoom() {
+  try {
+    if (activeRoom) await leaveRoom();
+    await ensureFirebase();
+    const code = $("joinCode").value.trim();
+    if (!validCode(code)) throw new Error("8桁の数字を入力してください。");
+    setStatus("receiver", "部屋を検索しています…", "wait");
+    const snapshot = await get(metaRef(code));
+    const meta = snapshot.val();
+    if (!meta) throw new Error("部屋が見つかりません。iPad側で新しいコードを作成してください。");
+    if (Date.now() - Number(meta.createdAt || 0) > 6 * 60 * 60 * 1000) throw new Error("この部屋コードは期限切れです。iPad側で作り直してください。");
+    await update(metaRef(code), { receiverStatus: "online", receiverJoinedAt: Date.now() });
+    await onDisconnect(ref(db, `castbridge/rooms/${code}/meta/receiverStatus`)).set("offline");
+    activeRoom = code;
+    activeRole = "receiver";
+    $("roomCode").value = code;
+    $("leaveRoom").disabled = false;
+    watchRoom(code, "receiver");
+    showMeta(meta);
+  } catch (error) {
+    setStatus("receiver", friendlyError(error), "bad");
+    setStatus("firebase", friendlyError(error), "bad");
+  }
+}
+function captureDataUrl(video) {
+  const sourceWidth = video.videoWidth || 1280;
+  const sourceHeight = video.videoHeight || 720;
+  const scale = Math.min(1, MAX_EDGE / Math.max(sourceWidth, sourceHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(2, Math.round(sourceWidth * scale));
+  canvas.height = Math.max(2, Math.round(sourceHeight * scale));
+  const ctx = canvas.getContext("2d", { alpha: false });
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  let data = canvas.toDataURL("image/jpeg", 0.62);
+  if (data.length > MAX_FRAME_CHARS) data = canvas.toDataURL("image/jpeg", 0.44);
+  if (data.length > MAX_FRAME_CHARS) {
+    const smaller = document.createElement("canvas");
+    smaller.width = Math.round(canvas.width * 0.75);
+    smaller.height = Math.round(canvas.height * 0.75);
+    smaller.getContext("2d", { alpha: false }).drawImage(canvas, 0, 0, smaller.width, smaller.height);
+    data = smaller.toDataURL("image/jpeg", 0.42);
+  }
+  if (data.length > MAX_FRAME_CHARS) throw new Error("画面データが大きすぎます。iPadの画面表示を小さくして再試行してください。");
+  return { data, width: canvas.width, height: canvas.height };
+}
+async function sendOneFrame() {
+  if (captureBusy || !senderVideo || senderVideo.readyState < 2 || !activeRoom) return;
+  captureBusy = true;
+  try {
+    const { data, width, height } = captureDataUrl(senderVideo);
+    if (data === lastFrameData) return; // 静止画面は再送しない
+    await set(frameRef(activeRoom), data);
+    frameSeq++;
+    await update(metaRef(activeRoom), { frameSeq, lastFrameAt: Date.now(), senderLastSeen: Date.now(), frameWidth: width, frameHeight: height });
+    lastFrameData = data;
+    setStatus("sender", `画面をクラウドへ送信中（${width}×${height} / 更新時のみ送信）。`, "ok");
+  } catch (error) {
+    setStatus("sender", friendlyError(error), "bad");
+  } finally {
+    captureBusy = false;
+  }
+}
+async function startShare() {
+  try {
+    if (activeRole !== "sender" || !activeRoom) throw new Error("先にiPad側で部屋を作成してください。");
+    if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("このブラウザーでは画面共有APIを使えません。iPadのSafariで画面共有APIが利用可能か確認してください。");
+    if (!window.isSecureContext) throw new Error("HTTPSで公開したページを開いてください。");
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    senderStream = stream;
+    senderVideo = document.createElement("video");
+    senderVideo.muted = true;
+    senderVideo.playsInline = true;
+    senderVideo.srcObject = stream;
+    await senderVideo.play();
+    const track = stream.getVideoTracks()[0];
+    if (track) {
+      try { track.contentHint = "detail"; } catch {}
+      track.addEventListener("ended", stopShare, { once: true });
+    }
+    await update(metaRef(activeRoom), { senderStatus: "streaming", senderLastSeen: Date.now() });
+    await sendOneFrame();
+    captureTimer = window.setInterval(sendOneFrame, FRAME_INTERVAL_MS);
+    if (!heartbeatTimer) heartbeatTimer = window.setInterval(() => update(metaRef(activeRoom), { senderLastSeen: Date.now() }).catch(() => {}), 5000);
+    $("startShare").disabled = true;
+    $("stopShare").disabled = false;
+    setStatus("sender", "画面共有を開始しました。変更された画面だけFirebaseへ送信します。", "ok");
+  } catch (error) {
+    setStatus("sender", friendlyError(error), "bad");
+  }
+}
+async function stopShare() {
+  if (captureTimer) clearInterval(captureTimer);
+  captureTimer = 0;
+  if (senderStream) senderStream.getTracks().forEach(track => track.stop());
+  senderStream = null;
+  if (senderVideo) { senderVideo.pause(); senderVideo.srcObject = null; senderVideo = null; }
+  const waitStarted = Date.now();
+  while (captureBusy && Date.now() - waitStarted < 5000) await new Promise(resolve => setTimeout(resolve, 50));
+  lastFrameData = "";
+  $("stopShare").disabled = true;
+  $("startShare").disabled = !(activeRoom && activeRole === "sender" && navigator.mediaDevices?.getDisplayMedia);
+  if (activeRoom && activeRole === "sender") {
+    try { await update(metaRef(activeRoom), { senderStatus: "waiting", senderLastSeen: Date.now() }); await remove(frameRef(activeRoom)); }
+    catch (error) { setStatus("sender", friendlyError(error), "bad"); return; }
+  }
+  setStatus("sender", "画面共有を停止しました。接続コードはそのまま使えます。", "wait");
+}
+async function leaveRoom() {
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
+  heartbeatTimer = 0;
+  try {
+    if (activeRole === "sender") await stopShare();
+    if (activeRoom && activeRole === "receiver") await update(metaRef(activeRoom), { receiverStatus: "offline" });
+    if (activeRoom && activeRole === "sender") {
+      await remove(frameRef(activeRoom));
+      await remove(metaRef(activeRoom));
+    }
+  } catch (error) { setStatus(activeRole === "sender" ? "sender" : "receiver", friendlyError(error), "bad"); }
+  detachListeners();
+  activeRoom = "";
+  activeRole = "";
+  $("startShare").disabled = true;
+  $("stopShare").disabled = true;
+  $("leaveRoom").disabled = true;
+  $("endRoom").disabled = true;
+  $("fullscreen").disabled = true;
+  $("remoteFrame").removeAttribute("src");
+  $("remoteFrame").classList.add("hidden");
+  $("receiveEmpty").classList.remove("hidden");
+  setStatus("sender", "先に接続コードを作成してください。");
+  setStatus("receiver", "接続コードを入力してください。");
+}
+async function copyCode() {
+  const value = $("roomCode").value.trim();
+  if (!value) return;
+  try { await navigator.clipboard.writeText(value); setStatus("sender", "接続コードをコピーしました。", "ok"); }
+  catch { $("roomCode").select(); document.execCommand("copy"); setStatus("sender", "接続コードを選択しました。長押ししてコピーしてください。", "wait"); }
+}
+async function enterFullscreen() {
+  const stage = $("receiveStage");
+  try {
+    if (stage.requestFullscreen) await stage.requestFullscreen();
+    else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+    else throw new Error("このブラウザーでは全画面表示APIが使えません。");
+  } catch (error) { setStatus("receiver", error.message || "全画面表示に失敗しました。", "bad"); }
+}
+async function exitFullscreen() {
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+    else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } catch {}
+}
+
+$("testFirebase").addEventListener("click", async () => {
+  const testPath = `castbridge/rooms/__diagnostic_${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    await ensureFirebase();
+    await set(ref(db, testPath), { test: true, at: Date.now() });
+    const snapshot = await get(ref(db, testPath));
+    if (!snapshot.exists() || snapshot.val()?.test !== true) throw new Error("テストデータを読み戻せませんでした。");
+    await remove(ref(db, testPath));
+    setStatus("firebase", "接続テスト成功。ログインなしでRealtime Databaseの書き込み・読み取り・削除ができました。", "ok");
+  } catch (error) {
+    setStatus("firebase", friendlyError(error), "bad");
+  }
+});
+$("createRoom").addEventListener("click", createRoom);
+$("joinRoom").addEventListener("click", joinRoom);
+$("copyCode").addEventListener("click", copyCode);
+$("startShare").addEventListener("click", startShare);
+$("stopShare").addEventListener("click", stopShare);
+$("leaveRoom").addEventListener("click", leaveRoom);
+$("endRoom").addEventListener("click", leaveRoom);
+$("fullscreen").addEventListener("click", enterFullscreen);
+$("joinCode").addEventListener("input", () => { $("joinCode").value = $("joinCode").value.replace(/\D/g, "").slice(0, 8); });
+document.addEventListener("keydown", (event) => {
+  if (event.key.toLowerCase() === "k" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (document.fullscreenElement === $("receiveStage") || document.webkitFullscreenElement === $("receiveStage")) exitFullscreen();
+  }
+});
+window.addEventListener("beforeunload", () => {
+  if (captureTimer) clearInterval(captureTimer);
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
+  if (senderStream) senderStream.getTracks().forEach(track => track.stop());
+});
+
+const secure = window.isSecureContext;
+const canCapture = !!navigator.mediaDevices?.getDisplayMedia;
+const appIdProjectNumber = String(firebaseConfig.appId).split(":")[1] || "";
+const senderIdMismatch = appIdProjectNumber && appIdProjectNumber !== String(firebaseConfig.messagingSenderId);
+$("capBadge").textContent = canCapture ? (secure ? "画面共有API対応" : "HTTPSが必要") : "画面共有API非対応";
+$("startShare").disabled = true;
+const configNotice = senderIdMismatch ? ` / Firebase設定注意: appId内の番号(${appIdProjectNumber})とmessagingSenderId(${firebaseConfig.messagingSenderId})が一致しません。Realtime Database接続に通常必要な値ではありませんが、Firebase ConsoleのWebアプリ設定で確認してください。` : "";
+$("diagnostic").textContent = `HTTPS: ${secure ? "OK" : "未対応（HTTPS必須）"} / getDisplayMedia: ${canCapture ? "利用可能" : "未対応"} / Firebase DBパス: /castbridge/rooms/$roomId / Firebase設定: HTML内に埋め込み済み。${configNotice} iPadの画面共有APIはOS・Safariの実機対応状況を確認してください。`;
+</script>
+</body>
+</html>
