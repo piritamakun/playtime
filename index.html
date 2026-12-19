@@ -3842,15 +3842,10 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
       const eventsRef = ref(db, `${path}/events`);
       unsubscribers.push(onChildAdded(eventsRef, guarded("onEvent", snapshot => {
         const event = snapshot.val();
-        if (!event || Number(event.ts || 0) < joinTime - 3000) return;
+        if (!event) return;
         const eventKey = String(snapshot.key || "");
-        if (eventKey && seenEventKeys.has(eventKey)) return;
-        if (event.senderSession === sessionId) return;
-        if (eventKey) {
-          seenEventKeys.add(eventKey);
-          if (seenEventKeys.size > 2000) seenEventKeys.delete(seenEventKeys.values().next().value);
-        }
-        const expiresAt = Number(event.expiresAt || (Number(event.ts || 0) + EVENT_TTL_MS));
+        const eventTs = Number(event.ts || 0);
+        const expiresAt = Number(event.expiresAt || (eventTs + EVENT_TTL_MS));
         const eventRef = eventKey ? ref(db, `${path}/events/${eventKey}`) : null;
         if (eventRef && Number.isFinite(expiresAt)) {
           const remaining = expiresAt - Date.now();
@@ -3858,7 +3853,16 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
             remove(eventRef).catch(() => {});
             return;
           }
+          // Any connected client can clean up an expired event if its sender closed.
           setTimeout(() => remove(eventRef).catch(() => {}), Math.min(remaining, EVENT_TTL_MS));
+        }
+        // Expiry cleanup happens before the replay guard so old backlog is still pruned.
+        if (!Number.isFinite(eventTs) || eventTs < joinTime - 3000) return;
+        if (eventKey && seenEventKeys.has(eventKey)) return;
+        if (event.senderSession === sessionId) return;
+        if (eventKey) {
+          seenEventKeys.add(eventKey);
+          if (seenEventKeys.size > 2000) seenEventKeys.delete(seenEventKeys.values().next().value);
         }
         if (callbacks.onEvent) callbacks.onEvent(event);
       })));
