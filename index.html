@@ -1782,15 +1782,91 @@ function gbuild(){
  }
 }
 function astar(sx,sz,tx,tz){
- const gi=v=>Math.max(0,Math.min(GN-1,Math.floor(v+MAP_RADIUS)));
- const s0=gi(sx)+gi(sz)*GN;let t=gi(tx)+gi(tz)*GN;
- if(GB[t]){let b=-1,bd=1e9;for(let r=1;r<9;r++)for(let a=-r;a<=r;a++)for(let c=-r;c<=r;c++){const x=t%GN+a,z=Math.floor(t/GN)+c;if(x<0||z<0||x>=GN||z>=GN||GB[z*GN+x])continue;const d=a*a+c*c;if(d<bd){bd=d;b=z*GN+x}}if(b<0)return null;t=b}
- const G=new Map(),F=new Map(),fr=new Map(),open=[s0],cl=new Set(),tx2=t%GN,tz2=Math.floor(t/GN);G.set(s0,0);F.set(s0,0);let it=0;
- while(open.length&&it++<12000){let bi=0;for(let i=1;i<open.length;i++)if(F.get(open[i])<F.get(open[bi]))bi=i;const n=open[bi];open[bi]=open[open.length-1];open.pop();
-  if(n===t){const path=[];let c=n;while(c!==s0){path.push([c%GN-(MAP_RADIUS-.5),Math.floor(c/GN)-(MAP_RADIUS-.5)]);c=fr.get(c)}return path.reverse()}
-  cl.add(n);const nx=n%GN,nz=Math.floor(n/GN);
-  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){if(!dx&&!dz)continue;const x=nx+dx,z=nz+dz;if(x<0||z<0||x>=GN||z>=GN)continue;const m=z*GN+x;if(GB[m]||cl.has(m))continue;if(dx&&dz&&(GB[nz*GN+x]||GB[z*GN+nx]))continue;
-   const g=G.get(n)+(dx&&dz?1.414:1);if(!G.has(m)||g<G.get(m)){G.set(m,g);fr.set(m,n);F.set(m,g+Math.hypot(x-tx2,z-tz2));if(!open.includes(m))open.push(m)}
+ const cellX=v=>Math.max(0,Math.min(GN-1,Math.floor(v+MAP_RADIUS)));
+ const start=cellX(sx)+cellX(sz)*GN;
+ let goal=cellX(tx)+cellX(tz)*GN;
+ if(GB[goal]){
+  let best=-1,bestDistance=Infinity;
+  const gx=goal%GN,gz=Math.floor(goal/GN);
+  for(let r=1;r<10&&best<0;r++){
+   for(let dz=-r;dz<=r;dz++){
+    for(let dx=-r;dx<=r;dx++){
+     if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
+     const x=gx+dx,z=gz+dz;
+     if(x<0||z<0||x>=GN||z>=GN)continue;
+     const index=z*GN+x;
+     if(GB[index])continue;
+     const distance=dx*dx+dz*dz;
+     if(distance<bestDistance){bestDistance=distance;best=index}
+    }
+   }
+  }
+  if(best<0)return null;
+  goal=best;
+ }
+ if(start===goal)return [];
+ const size=GN*GN;
+ const gScore=new Float32Array(size);gScore.fill(Infinity);
+ const parent=new Int32Array(size);parent.fill(-1);
+ const closed=new Uint8Array(size);
+ const heapNodes=[],heapScores=[];
+ function heapPush(node,score){
+  let i=heapNodes.length;
+  heapNodes.push(node);heapScores.push(score);
+  while(i>0){
+   const p=(i-1)>>1;
+   if(heapScores[p]<=score)break;
+   heapNodes[i]=heapNodes[p];heapScores[i]=heapScores[p];i=p;
+  }
+  heapNodes[i]=node;heapScores[i]=score;
+ }
+ function heapPop(){
+  const node=heapNodes[0],lastNode=heapNodes.pop(),lastScore=heapScores.pop();
+  if(heapNodes.length){
+   let i=0;
+   while(true){
+    const left=i*2+1,right=left+1;
+    if(left>=heapNodes.length)break;
+    let child=left;
+    if(right<heapNodes.length&&heapScores[right]<heapScores[left])child=right;
+    if(heapScores[child]>=lastScore)break;
+    heapNodes[i]=heapNodes[child];heapScores[i]=heapScores[child];i=child;
+   }
+   heapNodes[i]=lastNode;heapScores[i]=lastScore;
+  }
+  return node;
+ }
+ const targetX=goal%GN,targetZ=Math.floor(goal/GN);
+ const heuristic=index=>Math.hypot(index%GN-targetX,Math.floor(index/GN)-targetZ);
+ gScore[start]=0;heapPush(start,heuristic(start));
+ let visited=0;
+ while(heapNodes.length&&visited<size){
+  const current=heapPop();
+  if(closed[current])continue;
+  closed[current]=1;visited++;
+  if(current===goal){
+   const path=[];let at=goal,guard=0;
+   while(at!==start&&at>=0&&guard++<size){
+    path.push([at%GN-(MAP_RADIUS-.5),Math.floor(at/GN)-(MAP_RADIUS-.5)]);
+    at=parent[at];
+   }
+   if(at!==start)return null;
+   path.reverse();return path;
+  }
+  const cx=current%GN,cz=Math.floor(current/GN),baseCost=gScore[current];
+  for(let dz=-1;dz<=1;dz++){
+   for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dz)continue;
+    const x=cx+dx,z=cz+dz;
+    if(x<0||z<0||x>=GN||z>=GN)continue;
+    const next=z*GN+x;
+    if(GB[next]||closed[next])continue;
+    if(dx&&dz&&(GB[cz*GN+x]||GB[z*GN+cx]))continue;
+    const candidate=baseCost+(dx&&dz?Math.SQRT2:1);
+    if(candidate+1e-6>=gScore[next])continue;
+    gScore[next]=candidate;parent[next]=current;
+    heapPush(next,candidate+heuristic(next));
+   }
   }
  }
  return null;
@@ -3081,7 +3157,7 @@ function upsertRemotePlayer(data){
  }
  const x=Number(data.x),y=Number(data.y),z=Number(data.z),rawYaw=Number(data.yaw);
  if(![x,y,z,rawYaw].every(Number.isFinite))return;
- const px=Math.max(-60,Math.min(60,x)),py=Math.max(-2,Math.min(20,y)),pz=Math.max(-60,Math.min(60,z)),ry=Math.max(-1000,Math.min(1000,rawYaw));
+ const px=Math.max(-MAP_LIMIT,Math.min(MAP_LIMIT,x)),py=Math.max(-2,Math.min(24,y)),pz=Math.max(-MAP_LIMIT,Math.min(MAP_LIMIT,z)),ry=Math.max(-1000,Math.min(1000,rawYaw));
  let avatar=remotePlayers.get(mapKey);
  if(!avatar){if(remotePlayers.size>=30)return;avatar=createRemoteAvatar(id);remotePlayers.set(mapKey,avatar)}
  avatar.sessionId=sessionToken||avatar.sessionId||'';
@@ -3537,6 +3613,8 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
   let reservedRoomPath = null;
   let unsubscribers = [];
   let lastWriteErrorAt = 0;
+  const seenEventKeys = new Set();
+  const EVENT_TTL_MS = 60000;
 
   function cleanObject(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -3765,7 +3843,23 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
       unsubscribers.push(onChildAdded(eventsRef, guarded("onEvent", snapshot => {
         const event = snapshot.val();
         if (!event || Number(event.ts || 0) < joinTime - 3000) return;
+        const eventKey = String(snapshot.key || "");
+        if (eventKey && seenEventKeys.has(eventKey)) return;
         if (event.senderSession === sessionId) return;
+        if (eventKey) {
+          seenEventKeys.add(eventKey);
+          if (seenEventKeys.size > 2000) seenEventKeys.delete(seenEventKeys.values().next().value);
+        }
+        const expiresAt = Number(event.expiresAt || (Number(event.ts || 0) + EVENT_TTL_MS));
+        const eventRef = eventKey ? ref(db, `${path}/events/${eventKey}`) : null;
+        if (eventRef && Number.isFinite(expiresAt)) {
+          const remaining = expiresAt - Date.now();
+          if (remaining <= 0) {
+            remove(eventRef).catch(() => {});
+            return;
+          }
+          setTimeout(() => remove(eventRef).catch(() => {}), Math.min(remaining, EVENT_TTL_MS));
+        }
         if (callbacks.onEvent) callbacks.onEvent(event);
       })));
 
@@ -3795,12 +3889,18 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
 
     sendEvent(packet = {}) {
       if (!activeRoomPath) return Promise.resolve(null);
+      const now = Date.now();
       const payload = {
         ...cleanObject(packet),
         senderSession: sessionId,
-        ts: Date.now()
+        ts: now,
+        expiresAt: now + EVENT_TTL_MS
       };
-      return push(ref(db, `${activeRoomPath}/events`), payload).catch(error => {
+      const eventRef = push(ref(db, `${activeRoomPath}/events`));
+      return set(eventRef, payload).then(() => {
+        setTimeout(() => remove(eventRef).catch(() => {}), EVENT_TTL_MS);
+        return eventRef.key || null;
+      }).catch(error => {
         console.error("[Firebase] event send failed:", error);
         return null;
       });
