@@ -1737,7 +1737,25 @@ function eShot(e,p,d,face){
   tracer(a,a.clone().addScaledVector(dir,te),0xff6070);snd('shot',.25*Math.max(.1,1-d/60));
   if(hit)hurt((4+e.wv*.5)*rnd(.8,1.3),p);else if(wt<80)emit(a.clone().addScaledVector(dir,wt),4,0xffc060,4,.04,9,.25)
 }
-function spawnEnemy(){const wv=mode==2?wave:Math.floor(gtime/45);let x,z,tr=0;do{x=rnd(-70,70);z=rnd(-70,70);tr++}while((blocked(x,z,0,.5,1.8)||Math.hypot(x-P.x,z-P.z)<(tr<40?26:10))&&tr<120);enemies.push(mkEnemy(x,z,wv))}
+function spawnEnemy(){
+ const wv=mode==2?wave:Math.floor(gtime/45);let x=P.x,z=P.z,found=false;
+ for(let tr=0;tr<140;tr++){
+  const a=rnd(0,Math.PI*2),distance=rnd(28,52);
+  x=Math.max(-MAP_LIMIT,Math.min(MAP_LIMIT,P.x+Math.cos(a)*distance));
+  z=Math.max(-MAP_LIMIT,Math.min(MAP_LIMIT,P.z+Math.sin(a)*distance));
+  if(!blocked(x,z,0,.5,1.8)&&Math.hypot(x-P.x,z-P.z)>=24){found=true;break}
+ }
+ if(!found){
+  for(let tr=0;tr<80;tr++){
+   const point=W[Math.floor(Math.random()*W.length)];
+   if(!point)continue;
+   x=point[0]+rnd(-1.5,1.5);z=point[1]+rnd(-1.5,1.5);
+   if(!blocked(x,z,0,.5,1.8)&&Math.hypot(x-P.x,z-P.z)>=18){found=true;break}
+  }
+ }
+ if(!found){x=Math.max(-MAP_LIMIT,Math.min(MAP_LIMIT,P.x+24));z=P.z}
+ enemies.push(mkEnemy(x,z,wv));
+}
 function damagePopup(pos,amount,head=false){
   if(!pos||!cam||!$('damageRoot'))return;
   const v=pos.clone().project(cam);if(v.z>1||Math.abs(v.x)>1.25||Math.abs(v.y)>1.25)return;
@@ -1910,7 +1928,7 @@ function shoot(){
   }
   if(s.m===0&&s.r>0)setTimeout(()=>{if(state==='play')reload()},300)
 }
-function boom(b){if(b.dead)return;b.dead=1;b.hp=0;b.o.visible=false;b.c.y2=-1;b.c.y1=-2;const p=b.o.position.clone();p.y=.8;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const gx=Math.floor(p.x+50)+i,gz=Math.floor(p.z+50)+j;if(gx>=0&&gz>=0&&gx<GN&&gz<GN)GB[gz*GN+gx]=blockedG(gx-49.5,gz-49.5)?1:0}emit(p,40,0xff8a30,9,.2,3,.7);emit(p,30,0xffe08a,6,.14,2,.5);emit(p,18,0x444444,3,.8,-.5,1.8,1);emit(p,18,0x777777,5,.5,-.2,1.4,1);
+function boom(b){if(b.dead)return;b.dead=1;b.hp=0;b.o.visible=false;b.c.y2=-1;b.c.y1=-2;const p=b.o.position.clone();p.y=.8;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const gx=Math.floor(p.x+MAP_RADIUS)+i,gz=Math.floor(p.z+MAP_RADIUS)+j;if(gx>=0&&gz>=0&&gx<GN&&gz<GN)GB[gz*GN+gx]=blockedG(gx-(MAP_RADIUS-.5),gz-(MAP_RADIUS-.5))?1:0}emit(p,40,0xff8a30,9,.2,3,.7);emit(p,30,0xffe08a,6,.14,2,.5);emit(p,18,0x444444,3,.8,-.5,1.8,1);emit(p,18,0x777777,5,.5,-.2,1.4,1);
 boomL.position.copy(p);boomL.color.setHex(0xff9a40);boomL.intensity=8;boomT=.35;snd('boom',1.2);shake=.5;
 for(const e of enemies)if(!e.dead){const d=Math.hypot(e.g.position.x-p.x,e.g.position.z-p.z);if(d<7){dmgE(e,130*(1-d/7),false,e.g.position.clone().setY(1.2))}}
 for(const part of [...breakableMeshes])if(part.visible){const q=part.position,dist=Math.hypot(q.x-p.x,q.z-p.z);if(dist<6.5)damageBuildingPart(part,p.clone().lerp(q,.55),220*(1-dist/6.5))}
