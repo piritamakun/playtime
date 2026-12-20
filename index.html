@@ -2428,7 +2428,7 @@ function lock(){
  try{const pr=R.domElement.requestPointerLock();if(pr&&pr.catch)pr.catch(()=>{fb=true;locked=true})}
  catch(error){fb=true;locked=true}
 }
-function start(m,fromParty=false){if(!worldReady){msg('街を準備中です。読み込みが終わるまでお待ちください。');return}if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;let firebaseJoinPromise=null;if(m===3||m===4){firebaseJoinPromise=joinFirebaseChannelForMode(m,false);}else if(firebaseCurrentPath){leaveFirebaseChannel(false)}thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;let spawnX=0,spawnZ=-4,spawnSeed=0;if(m===3||m===4){const spawnKey=m===4?String(window.FBNet&&window.FBNet.sessionId||playerId||'PLAYER'):String(playerId||'PLAYER');for(const ch of spawnKey)spawnSeed=(spawnSeed*31+ch.charCodeAt(0))|0;const a=((spawnSeed>>>0)/4294967296)*Math.PI*2,r=m===4?16+((spawnSeed>>>8)%60)/10:4.5+((spawnSeed>>>8)%35)/10;spawnX=Math.cos(a)*r;spawnZ=-4+Math.sin(a)*r}yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';clearDeveloperObjects();resetBuildingParts();gbuild();const safeSpawn=resolvePlayerSpawn(spawnX,spawnZ,spawnSeed);if(!safeSpawn){msg('安全なスポーン位置を確保できませんでした。建物から離れて再試行してください。');if(m===3||m===4)leaveFirebaseChannel(false);state='title';return}P.set(safeSpawn.x,safeSpawn.y,safeSpawn.z);resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(disposeEnemy);enemies.length=0;clearRocketProjectiles();
+function start(m,fromParty=false){if(m===4&&fromParty&&state==='play'&&mode===4)return;if(!worldReady){msg('街を準備中です。読み込みが終わるまでお待ちください。');return}if(m===3&&!friendUnlocked){msg('フレンドマッチはまだロックされています');return}if(m===4&&!partyCode){msg('パーティーの部屋に参加してください');return}mode=m;let firebaseJoinPromise=null;if(m===3||m===4){firebaseJoinPromise=joinFirebaseChannelForMode(m,false);}else if(firebaseCurrentPath){leaveFirebaseChannel(false)}thirdCamReady=false;hp=100;shield=maxShield;score=kills=0;gtime=0;wave=0;spT=1;let spawnX=0,spawnZ=-4,spawnSeed=0;if(m===3||m===4){const spawnKey=m===4?String(window.FBNet&&window.FBNet.sessionId||playerId||'PLAYER'):String(playerId||'PLAYER');for(const ch of spawnKey)spawnSeed=(spawnSeed*31+ch.charCodeAt(0))|0;const a=((spawnSeed>>>0)/4294967296)*Math.PI*2,r=m===4?16+((spawnSeed>>>8)%60)/10:4.5+((spawnSeed>>>8)%35)/10;spawnX=Math.cos(a)*r;spawnZ=-4+Math.sin(a)*r}yaw=0;pitch=0;vy=0;recP=0;rlT=0;firing=zoom=false;runId++;pb=1;noiseT=-9;hurtT=0;shake=0;cd=0;swT=0;bobT=0;bobA=0;onG=true;vy=0;flashT=0;lastStep=0;MF.visible=false;FL.intensity=0;VM.position.set(.26,-.23,-.5);VM.rotation.set(0,0,0);cam.fov=75;boomL.intensity=0;boomT=0;TR.forEach(o=>{o.t=0;o.l.visible=false});for(const c in k)k[c]=0;$('scope').style.display='none';clearDeveloperObjects();resetBuildingParts();gbuild();const safeSpawn=resolvePlayerSpawn(spawnX,spawnZ,spawnSeed);if(!safeSpawn){msg('安全なスポーン位置を確保できませんでした。建物から離れて再試行してください。');if(m===3||m===4)leaveFirebaseChannel(false);state='title';return}P.set(safeSpawn.x,safeSpawn.y,safeSpawn.z);resetW();document.querySelectorAll('.dm').forEach(x=>x.remove());$('res').classList.remove('win');enemies.forEach(disposeEnemy);enemies.length=0;clearRocketProjectiles();
 barrels.forEach(b=>{if(b.dead){b.dead=0;b.o.visible=true;b.c.y1=0;b.c.y2=1.1}b.hp=30});syncJapanTimeTheme(true);resetParticles();SMP.forEach(o=>{o.l=0;o.s.visible=false});
 cur='';setWeapon('rifle');$('hurt').style.opacity=0;state='play';fb=isTouchDevice();locked=fb;show(null);updateDeviceUI();
   const friend=m===3,party=m===4;viewMode='first';updateViewMode();updatePartyChatHeader();flying=false;$('flightIndicator').classList.remove('visible');$('friendChat').classList.toggle('visible',friend||party);$('friendChatHead').firstElementChild.textContent=party?'PARTY MATCH // CHAT':'FRIEND MATCH // CHAT';$('cross').style.display=friend?'none':'block';$('inv').style.display=friend?'none':'flex';$('br').style.display=friend?'none':'block';$('rl').style.display=friend?'none':'block';$('scope').style.display='none';VM.visible=!friend&&viewMode==='first';if(localAvatar)localAvatar.g.visible=viewMode==='third';
@@ -3835,6 +3835,7 @@ async function joinPartyRoom(code){
     partySetFeedback("");
   }catch(error){
     addRuntimeError(error,"warn","firebase-party-join");
+    if(firebaseCurrentPath===`rooms/party_${clean}`)leaveFirebaseChannel(false);
     partyCode="";
     partyIsHost=false;
     partySetFeedback("部屋に参加できませんでした: "+String(error&&error.message||error));
@@ -4019,7 +4020,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
   import {
     getDatabase, ref, set, get, push, update, remove, onValue,
-    onChildAdded, onChildRemoved, onDisconnect, runTransaction
+    onChildAdded, onChildChanged, onChildRemoved, onDisconnect, runTransaction
   } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
 
   // Firebase Realtime Database only. Firebase Authentication is intentionally unused.
@@ -4256,6 +4257,13 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
           metaDisconnect = onDisconnect(metaRef);
           await metaDisconnect.update({ closed: true, started: false, updatedAt: Date.now() });
         }
+        // Re-check the room after registering presence. This closes the race
+        // where a host closes a room after our first meta read but before we
+        // finish joining it.
+        const latestMetaSnapshot = await get(metaRef);
+        if (latestMetaSnapshot.exists() && latestMetaSnapshot.val()?.closed === true) {
+          throw new Error("この部屋は参加処理中に閉じられました");
+        }
       } catch (error) {
         await remove(playerRef).catch(() => {});
         await cancelDisconnect(playerDisconnect);
@@ -4277,12 +4285,28 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
         }
       };
 
-      unsubscribers.push(onValue(playersRef, guarded("onPlayers", snapshot => {
-        if (callbacks.onPlayers) callbacks.onPlayers(snapshot.val() || {}, sessionId);
-      })));
+      // Keep a local roster cache and listen to individual player records.
+      // A full onValue(playersRef) callback re-walked all 30 avatars for every
+      // 100 ms movement write. Child listeners reduce repeated work to the
+      // player record that actually changed.
+      const playerCache = Object.create(null);
+      const emitPlayerCache = () => {
+        if (callbacks.onPlayers) callbacks.onPlayers({ ...playerCache }, sessionId);
+      };
+      const syncPlayerEntry = snapshot => {
+        if (!snapshot || !snapshot.key) return;
+        const value = snapshot.val();
+        if (value && typeof value === "object") playerCache[snapshot.key] = value;
+        else delete playerCache[snapshot.key];
+        emitPlayerCache();
+      };
 
+      unsubscribers.push(onChildAdded(playersRef, guarded("onPlayerAdded", syncPlayerEntry)));
+      unsubscribers.push(onChildChanged(playersRef, guarded("onPlayerChanged", syncPlayerEntry)));
       unsubscribers.push(onChildRemoved(playersRef, guarded("onPlayerLeft", snapshot => {
         const leftPlayer = snapshot.val();
+        if (snapshot && snapshot.key) delete playerCache[snapshot.key];
+        emitPlayerCache();
         if (leftPlayer && leftPlayer.sessionId !== sessionId && callbacks.onPlayerLeft) {
           callbacks.onPlayerLeft(leftPlayer);
         }
