@@ -3124,6 +3124,14 @@ async function joinFirebaseChannelForMode(targetMode = mode, lobby = false) {
           hurt(validated.damage,validated.from);sendFirebasePlayerState(true);
         }
         else if (event.type === "devObject") receiveDeveloperObject(event, null, true);
+        else if(event.type==='partyStart'&&targetMode===4&&String(event.roomCode||'')===roomCode){
+          const sender=String(event.senderSession||''),nextRound=String(event.roundId||event.ts||'');
+          if(!partyHostSession||sender!==partyHostSession||!nextRound||nextRound===partyRoundId)return;
+          partyRoundId=nextRound;partyStarted=true;
+          partyBuildingChoice=event.building==="industrial"?"industrial":"glass";
+          addPartyLandmark(partyBuildingChoice);
+          start(4,true);
+        }
         else if (event.type === "weather" && event.crown) setRainState(!!event.rain, Number(event.duration) || 0);
         else if (event.type === "friendUnlocked") applyFriendUnlocked(!!event.value);
         else if (event.type === "unlockFriend") applyFriendUnlocked(true);
@@ -3138,12 +3146,18 @@ async function joinFirebaseChannelForMode(targetMode = mode, lobby = false) {
       },
       onMeta: meta => {
         if (targetMode !== 4 || !meta || String(meta.roomCode || roomCode) !== roomCode) return;
+        if(meta.ownerSession)partyHostSession=String(meta.ownerSession);
         if (meta.closed) {
           partySetLobbyStatus("ホストが部屋を閉じました。");
           if (!partyIsHost) leaveFirebaseChannel(false);
           return;
         }
-        if (meta.started && !partyStarted && partyCode === roomCode) {
+        const nextRound=String(meta.roundId||'');
+        const roundChanged=!!nextRound&&nextRound!==partyRoundId;
+        const startedBy=String(meta.startBySession||partyHostSession||'');
+        if (meta.started && partyCode === roomCode && (!partyStarted||roundChanged) &&
+            (!startedBy||startedBy===partyHostSession)) {
+          if(nextRound)partyRoundId=nextRound;
           partyStarted = true;
           partyBuildingChoice = meta.building === "industrial" ? "industrial" : "glass";
           addPartyLandmark(partyBuildingChoice);
@@ -3499,12 +3513,14 @@ async function createPartyRoom(){
     partyCode=code;
     partyIsHost=true;
     partyStarted=false;
+    partyRoundId='';
+    partyHostSession=String(api.sessionId||'');
     partyConnections.clear();
     firebaseRoomPlayers={};
     await joinFirebaseChannelForMode(4,true);
     await api.setMeta({
       roomCode:code, ownerSession:api.sessionId, hostName:playerId||"PLAYER",
-      maxPlayers:30, started:false, closed:false,
+      maxPlayers:30, started:false, closed:false, roundId:'', startBySession:'',
       building:$("partyBuildingChoice")?.value==="industrial"?"industrial":"glass"
     });
     showPartyLobby();
@@ -3532,6 +3548,8 @@ async function joinPartyRoom(code){
     partyCode=clean;
     partyIsHost=false;
     partyStarted=!!meta.started;
+    partyRoundId=String(meta.roundId||'');
+    partyHostSession=String(meta.ownerSession||'');
     partyConnections.clear();
     firebaseRoomPlayers=players;
     await joinFirebaseChannelForMode(4,true);
@@ -3585,7 +3603,7 @@ function handlePartyGuestPacket(packet){
   if(packet.type==='chatDelivery'){consoleLog('パーティーメッセージは自分を含め '+Number(packet.count||1)+' 人の画面に配信されました。','ok');return}
   if(packet.type==='devObject'){receiveDeveloperObject(packet,null,true);return}
 }
-let partyBuildingChoice='glass',partyLandmarkBuilt=false,partyLandmarkGroup=null;
+let partyBuildingChoice='glass',partyLandmarkBuilt=false,partyLandmarkGroup=null,partyRoundId='',partyHostSession='';
 function addPartyLandmark(choice){
  if(partyLandmarkBuilt)return;partyLandmarkBuilt=true;
  const group=partyLandmarkGroup=new T.Group(),x=35,z=0;
@@ -3612,9 +3630,14 @@ function addPartyLandmark(choice){
 }
 function startPartyMatch(){
  if(!partyIsHost||!partyCode){partySetLobbyStatus('部屋を作ったプレイヤーだけが開始できます。');return}
- partyBuildingChoice=$('partyBuildingChoice')?.value==='industrial'?'industrial':'glass';partyStarted=true;partySetLobbyStatus('ゲームを開始しています...');
- if(window.FBNet)window.FBNet.setMeta({roomCode:partyCode,ownerSession:window.FBNet.sessionId,ownerUid:window.FBNet.ownerUid,hostName:playerId||'PLAYER',maxPlayers:30,started:true,closed:false,building:partyBuildingChoice});
- broadcastParty({type:'partyStart',roomCode:partyCode,building:partyBuildingChoice,by:playerId||'PLAYER',ts:Date.now()});addPartyLandmark(partyBuildingChoice);start(4,true);
+ partyBuildingChoice=$('partyBuildingChoice')?.value==='industrial'?'industrial':'glass';partyStarted=true;
+ partyHostSession=String(window.FBNet&&window.FBNet.sessionId||partyHostSession||'');
+ partyRoundId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
+ partySetLobbyStatus('ゲームを開始しています...');
+ const roundMeta={roomCode:partyCode,ownerSession:partyHostSession,startBySession:partyHostSession,roundId:partyRoundId,hostName:playerId||'PLAYER',maxPlayers:30,started:true,closed:false,building:partyBuildingChoice};
+ if(window.FBNet)window.FBNet.setMeta(roundMeta);
+ broadcastParty({type:'partyStart',roomCode:partyCode,roundId:partyRoundId,building:partyBuildingChoice,by:playerId||'PLAYER',ts:Date.now()});
+ addPartyLandmark(partyBuildingChoice);start(4,true);
 }
 function leavePartyRoom(returnToModes=true){
   const wasHost=partyIsHost;
@@ -3622,7 +3645,7 @@ function leavePartyRoom(returnToModes=true){
   leaveFirebaseChannel(wasHost);
   if(partyPeer){try{partyPeer.destroy()}catch(e){}}
   if(partyLandmarkGroup){scene.remove(partyLandmarkGroup);partyLandmarkGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});partyLandmarkGroup=null}
-  partyPeer=null;partyConn=null;partyIsHost=false;partyCode='';partyStarted=false;partyLandmarkBuilt=false;partyConnections.clear();partyMembers.clear();firebaseRoomPlayers={};
+  partyPeer=null;partyConn=null;partyIsHost=false;partyCode='';partyStarted=false;partyRoundId='';partyHostSession='';partyLandmarkBuilt=false;partyConnections.clear();partyMembers.clear();firebaseRoomPlayers={};
   for(const [id,p] of remotePlayers)disposePlayerAvatar(p);remotePlayers.clear();playerStates.clear();updatePeerStatus();
   if(returnToModes)show('modes');
 }
