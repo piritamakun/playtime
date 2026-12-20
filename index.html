@@ -2122,15 +2122,17 @@ function launchRocket(){
 }
 function pointSegDistance(p,a,b){const ab=b.clone().sub(a),den=ab.lengthSq()||1,t=Math.max(0,Math.min(1,p.clone().sub(a).dot(ab)/den)),closest=a.clone().addScaledVector(ab,t);return p.distanceTo(closest)}
 // Networked player hit zones do not depend on visible mesh triangles or animation.
+const CROUCH_VISUAL_SCALE=.56;
 const PLAYER_HIT_ZONES=[{y:.23,r:.27,head:false},{y:.62,r:.31,head:false},{y:1.05,r:.36,head:false},{y:1.43,r:.41,head:false},{y:1.76,r:.34,head:false},{y:2.02,r:.255,head:true}];
 function rayAvatarBodyHit(origin,direction,avatar,maxDistance){
  if(!avatar||!avatar.g||avatar.g.visible===false||!avatar.sessionId)return null;
- const root=avatar.g.position,a=direction.x*direction.x+direction.y*direction.y+direction.z*direction.z;
+ const root=avatar.g.position,scaleY=Math.max(.35,Math.min(1.2,Number(avatar.g.scale&&avatar.g.scale.y)||1));
+ const directionY=direction.y/scaleY,a=direction.x*direction.x+directionY*directionY+direction.z*direction.z;
  if(!Number.isFinite(a)||a<1e-10)return null;
  let best=null;
  for(const zone of PLAYER_HIT_ZONES){
-  const ox=origin.x-root.x,oy=origin.y-(root.y+zone.y),oz=origin.z-root.z;
-  const b=ox*direction.x+oy*direction.y+oz*direction.z,c=ox*ox+oy*oy+oz*oz-zone.r*zone.r,disc=b*b-a*c;
+  const ox=origin.x-root.x,oy=(origin.y-root.y)/scaleY-zone.y,oz=origin.z-root.z;
+  const b=ox*direction.x+oy*directionY+oz*direction.z,c=ox*ox+oy*oy+oz*oz-zone.r*zone.r,disc=b*b-a*c;
   if(disc<0)continue;
   const t=(-b-Math.sqrt(disc))/a;
   if(t<0||t>maxDistance||(best&&t>=best.distance))continue;
@@ -2152,7 +2154,8 @@ function updateRockets(dt){for(let i=rocketProjectiles.length-1;i>=0;i--){const 
   if(mode===4&&!hit)for(const remote of remotePlayers.values()){
     if(!remote||!remote.g||!remote.sessionId)continue;
     const root=remote.g.position;
-    for(const y of [.48,1.02,1.48,1.92]){const ep=new T.Vector3(root.x,root.y+y,root.z);if(pointSegDistance(ep,a,b)<.52){hit=true;closest=0;break}}
+    const bodyScaleY=Math.max(.35,Math.min(1.2,Number(remote.g.scale&&remote.g.scale.y)||1));
+    for(const y of [.48,1.02,1.48,1.92]){const ep=new T.Vector3(root.x,root.y+y*bodyScaleY,root.z);if(pointSegDistance(ep,a,b)<.52){hit=true;closest=0;break}}
     if(hit)break;
   }
   if(hit){o.g.position.copy(a.addScaledVector(step,Math.max(0,closest)));rocketExplode(o);rocketProjectiles.splice(i,1);continue}
@@ -2170,7 +2173,7 @@ function shoot(){
   if(viewMode==='third'){
     const aimForward=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const aimRight=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-    mzW.set(P.x,P.y+1.34,P.z).addScaledVector(aimRight,.27).addScaledVector(aimForward,.52);
+    const crouchedNow=!!(k.KeyC||gamepadInput.crouch);mzW.set(P.x,P.y+(crouchedNow?1.0:1.34),P.z).addScaledVector(aimRight,.27).addScaledVector(aimForward,.52);
   }else mzW.copy(vmW[cur].userData.muz).add(VM.position).applyMatrix4(cam.matrixWorld);
   const meshes=[];for(const e of enemies)if(!e.dead)meshes.push(...e.parts);
   if(mode===4)for(const [remoteId,remote] of remotePlayers){
@@ -2229,7 +2232,7 @@ function shoot(){
       hp2.copy(h.point);const u=hData,baseDamage=w.d*(w.pel>1?Math.max(.3,1-h.distance/w.rng):1);
       if(u.e)dmgE(u.e,baseDamage,u.head,h.point);
       else if(mode===4&&u.remoteSessionId){
-        const target=remotePlayers.get(u.remotePlayerId),headshot=!!(target&&h.point.y>target.g.position.y+1.72),dealt=baseDamage*(headshot?2:1);
+        const target=remotePlayers.get(u.remotePlayerId),targetScaleY=target?Math.max(.35,Math.min(1.2,Number(target.g.scale&&target.g.scale.y)||1)):1,headshot=!!(target&&h.point.y>target.g.position.y+1.72*targetScaleY),dealt=baseDamage*(headshot?2:1);
         sendPvpDamage(u.remoteSessionId,dealt,headshot,h.point,'bullet');damagePopup(h.point,dealt,headshot);
         $('hit').style.opacity=1;$('hit').style.filter=headshot?'drop-shadow(0 0 4px #f44)':'none';
         setTimeout(()=>$('hit').style.opacity=0,120);snd('tick',.9);
@@ -2463,7 +2466,7 @@ if(localAvatar){
   // The avatar model's chest/visor faces its local +Z axis, while movement yaw=0 faces world -Z.
   // Rotate the visible character by PI so its body and weapon face the direction the camera aims.
   localAvatar.g.rotation.y=yaw+Math.PI;
-  localAvatar.g.scale.y=crouching?.78:1;
+  localAvatar.g.scale.y=crouching?CROUCH_VISUAL_SCALE:1;
   localAvatar.g.visible=state==='play'&&viewMode==='third';
 }
 if(viewMode==='first'){
@@ -3110,7 +3113,7 @@ function initNetwork(){
   becomeGuest(networkErrorMessage(err));
  });
 }
-function playerSnapshot(){return {type:'state',playerId:playerId||'PLAYER',displayName:playerId||'PLAYER',x:P.x,y:P.y,z:P.z,yaw,pitch,hp,shield,crown:!!consoleUnlocked,mode,partyCode:mode===4?partyCode:'',active:state==='play'&&(mode===3||mode===4),ts:Date.now()}}
+function playerSnapshot(){return {type:'state',playerId:playerId||'PLAYER',displayName:playerId||'PLAYER',x:P.x,y:P.y,z:P.z,yaw,pitch,hp,shield,crouching:!!(k.KeyC||gamepadInput.crouch),crown:!!consoleUnlocked,mode,partyCode:mode===4?partyCode:'',active:state==='play'&&(mode===3||mode===4),ts:Date.now()}}
 
 let firebaseCurrentPath = null;
 let firebaseRoomPlayers = {};
@@ -3128,7 +3131,7 @@ function firebaseSnapshotChanged(next, previous){
   }
   const angleDelta=Math.atan2(Math.sin((Number(next.yaw)||0)-(Number(previous.yaw)||0)),Math.cos((Number(next.yaw)||0)-(Number(previous.yaw)||0)));
   if(Math.abs(angleDelta)>.001)return true;
-  return next.active!==previous.active||next.playerId!==previous.playerId||next.crown!==previous.crown||next.isHost!==previous.isHost;
+  return next.active!==previous.active||next.playerId!==previous.playerId||next.crown!==previous.crown||next.isHost!==previous.isHost||next.crouching!==previous.crouching;
 }
 function makeFirebasePlayerState(){
   return {...playerSnapshot(),name:playerId||'PLAYER',isHost:!!partyIsHost};
@@ -3413,10 +3416,11 @@ function upsertRemotePlayer(data){
  let avatar=remotePlayers.get(mapKey);
  if(!avatar){if(remotePlayers.size>=30)return;avatar=createRemoteAvatar(id);remotePlayers.set(mapKey,avatar)}
  avatar.sessionId=sessionToken||avatar.sessionId||'';
+ avatar.g.scale.y=data.crouching?CROUCH_VISUAL_SCALE:1;
  avatar.g.traverse(o=>{if(o.isMesh){o.userData.remoteSessionId=avatar.sessionId;o.userData.remotePlayerId=mapKey}});
  avatar.g.position.lerp(new T.Vector3(px,py,pz),.72);avatar.g.rotation.y=ry+Math.PI;avatar.lastSeen=Date.now();
  const crown=!!data.crown,labelKey=id+'|'+crown;if(avatar.labelKey!==labelKey)setAvatarNameTexture(avatar,id,crown);
- playerStates.set(mapKey,{playerId:id,sessionId:avatar.sessionId,x:px,y:py,z:pz,yaw:ry,pitch:Number(data.pitch)||0,hp:Number.isFinite(Number(data.hp))?Number(data.hp):100,mode:incomingMode,partyCode:incomingMode===4?String(data.partyCode||'').slice(0,4):'',active:true,crown,ts:Number.isFinite(Number(data.ts))?Number(data.ts):Date.now()});
+ playerStates.set(mapKey,{playerId:id,sessionId:avatar.sessionId,x:px,y:py,z:pz,yaw:ry,pitch:Number(data.pitch)||0,hp:Number.isFinite(Number(data.hp))?Number(data.hp):100,mode:incomingMode,partyCode:incomingMode===4?String(data.partyCode||'').slice(0,4):'',active:true,crouching:!!data.crouching,crown,ts:Number.isFinite(Number(data.ts))?Number(data.ts):Date.now()});
  updatePeerStatus();
 }
 const seenChatIds=new Set();
