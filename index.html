@@ -327,7 +327,7 @@ body.device-mobile #touchButtons,body.device-ipad #touchButtons{z-index:4}
 </div>
 <div class="scr" id="partyLobby"><h2>PARTY LOBBY</h2><p>ROOM NUMBER</p><div id="partyRoomCode">----</div><p id="partyLobbyStatus">接続を待っています...</p><div id="partyPlayers"></div><button id="partyStartButton" type="button" style="display:none">ゲーム開始</button><button id="partyLeaveButton" type="button">部屋を退出</button>
 </div>
-<div class="scr" id="ctrl"><h2>CONTROLS</h2><p>W A S D：移動　／　マウス：視点　／　左クリック：射撃<br>右クリック(長押し)：ズーム　／　R：リロード　／　Shift：ダッシュ<br>Space：ジャンプ（低い遮蔽物に乗れます）　／　1〜8：武器切替<br>Esc：ポーズ・マウス解除\nコントローラー：左スティック移動 / 右スティック視点 / RT射撃 / LT照準 / Aジャンプ / Bしゃがみ / Xリロード / Y視点切替 / LB・RB武器切替 / L3ダッシュ / STARTポーズ<br>赤いタルは撃つと爆発します</p><button class="bk">戻る</button></div>
+<div class="scr" id="ctrl"><h2>CONTROLS</h2><p>W A S D：移動　／　マウス：視点　／　左クリック：射撃<br>右クリック(長押し)：ズーム　／　R：リロード　／　Shift：ダッシュ<br>Space：ジャンプ（低い遮蔽物に乗れます）　／　1〜8：武器切替<br>Esc：ポーズ・マウス解除\nコントローラー：左スティック移動 / 右スティック視点 / RT射撃 / LT照準 / Aジャンプ / Bしゃがみ / Xリロード / Y視点切替 / LB・RB武器切替 / L3ダッシュ / STARTポーズ<br>赤いタルは撃つと爆発します<br>スマホ・タブレット：画面の好きな場所を1本指でドラッグして移動、2本目の指で視点を操作します。画面のボタンから射撃・照準・ジャンプ・リロードができます。<button class="bk">戻る</button></div>
 <div class="scr" id="set"><h2>SETTINGS</h2>
 <div class="row"><label>マウス感度</label><input type="range" id="s1" min="2" max="30"></div>
 <div class="row"><label>音量</label><input type="range" id="s2" min="0" max="100"></div>
@@ -2549,7 +2549,7 @@ addEventListener('mousemove',e=>{
  $('touchReload').addEventListener('click',()=>{if(state==='play'&&mode!==3)reload()});
  $('touchSwap').addEventListener('click',()=>{if(state!=='play'||mode===3)return;const ix=WK.indexOf(cur);for(let n=1;n<=WK.length;n++){const w=WK[(ix+n)%WK.length];if(ownedWeapons.has(w)){setWeapon(w);break}}});
  window.addEventListener('blur',()=>{resetMove();resetLook()});
-})();;
+})();
 
 /* ---------- main loop ---------- */
 const MM=$('mm'),mc=MM.getContext('2d'),MB=document.createElement('canvas');MB.width=MB.height=160;
