@@ -1173,6 +1173,53 @@ function architecturalDetailPass(){
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;scene.add(mesh);
  }
 }
+function apexArenaArchitecturePass(){
+ const base=activeMap==='harbor'
+ ?[[-30,-28,32,26,5,0xffb02e],[30,26.5,32,29,5,0x39e6ff],[-33.5,30.5,23,25,5,0xff4655],[-38,-1.5,18,21,5,0xffb02e],[36,-37,22,16,5,0x39e6ff],[0,42,30,14,5,0xb26bff]]
+ :[[-29,-28,26,20,5,0xff4655],[31,25,26,22,5,0x39e6ff],[-33,26,18,16,5,0xffb02e],[-38,-3,16,20,5,0x39e6ff],[35,-38,20,13,5,0xffb02e],[.5,41.5,25,11,5,0xb26bff]];
+ const towers=[[-28,65,13,12,13,0x39e6ff],[28,65,13,12,17,0xff4655],[-28,-65,13,12,15,0xffb02e],[28,-65,13,12,11,0xb26bff],[-65,-28,12,13,12,0xffb02e],[-65,28,12,13,16,0x39e6ff],[65,-28,12,13,18,0xb26bff],[65,28,12,13,13,0xff4655]];
+ const specs=[...base.map(v=>[...v,false]),...towers.map(v=>[...v,true])];
+ const titanium=new T.MeshStandardMaterial({color:0x657986,roughness:.29,metalness:.91}),dark=new T.MeshStandardMaterial({color:0x14222d,roughness:.57,metalness:.58}),trim=new T.MeshStandardMaterial({color:0x9cabb5,roughness:.25,metalness:.92});
+ const glass=new T.MeshPhysicalMaterial({color:0x79cbe0,roughness:.045,metalness:.36,transparent:true,opacity:.34,clearcoat:1,clearcoatRoughness:.02,depthWrite:false,side:T.DoubleSide});
+ const cyan=new T.MeshStandardMaterial({color:0x4ce5ff,emissive:0x17b9d6,emissiveIntensity:.95,roughness:.22,metalness:.56}),amber=new T.MeshStandardMaterial({color:0xffb45f,emissive:0xb94b14,emissiveIntensity:.72,roughness:.25,metalness:.48});
+ const batches=new Map(),dummy=new T.Object3D(),unit=sharedBoxGeometry(1,1,1),mobile=deviceType==='mobile',tablet=deviceType==='ipad';
+ const add=(x,y,z,w,h,d,material,rz=0,ry=0,rx=0)=>{let b=batches.get(material.uuid);if(!b){b={material,items:[]};batches.set(material.uuid,b)}b.items.push({x,y,z,w,h,d,rz,ry,rx})};
+ const beam=(x1,y1,x2,y2,z,t,depth,material)=>{const dx=x2-x1,dy=y2-y1;add((x1+x2)/2,(y1+y2)/2,z,Math.hypot(dx,dy),t,depth,material,Math.atan2(dy,dx))};
+ for(const [cx,cz,w,d,h,color,isTower] of specs){
+  const front=cz+d/2+.16,back=cz-d/2-.16,floors=isTower?Math.min(3,Math.max(2,Math.floor(h/5.2))):1;
+  const segH=Math.min(3.45,(h-.8)/floors),panels=mobile?2:tablet?3:4;
+  for(let f=0;f<floors;f++){
+   const y0=.45+f*segH,y1=Math.min(h-.35,y0+segH-.12),mid=(y0+y1)/2,left=cx-w*.41,right=cx+w*.41;
+   for(const x of [left,right]){
+    add(x,mid,front+.16,.24,y1-y0,.25,titanium);add(x,mid,back-.16,.24,y1-y0,.25,titanium);add(x,mid,cz+d/2+.29,.075,y1-y0-.24,.035,cyan);
+   }
+   beam(left,y0+.12,right,y1-.12,front+.32,.13,.12,trim);beam(left,y1-.12,right,y0+.12,front+.32,.13,.12,trim);
+   beam(left,y0+.12,right,y1-.12,back-.32,.12,.12,trim);beam(left,y1-.12,right,y0+.12,back-.32,.12,.12,trim);
+   const gap=(right-left)/panels;
+   for(let n=0;n<panels;n++){const x=left+gap*(n+.5);add(x,mid,front+.17,gap*.76,(y1-y0)*.58,.055,glass);add(x,mid,front+.215,.045,(y1-y0)*.66,.055,cyan);add(x,mid,back-.17,gap*.76,(y1-y0)*.58,.055,glass)}
+   add(cx,y0+.06,front+.35,w*.88,.11,.42,dark);add(cx,y1-.04,front+.35,w*.9,.11,.42,trim);add(cx,y0+.06,back-.35,w*.88,.11,.42,dark);
+  }
+  add(cx,h+.16,cz,w*1.05,.22,d*1.04,titanium);add(cx,h+.3,cz,w*.83,.08,d*.82,dark);
+  add(cx,h+.24,front+.56,w*.72,.16,1.12,trim,-.08);
+  beam(cx-w*.36,h+.05,cx-w*.17,h-.5,front+.7,.12,.15,cyan);beam(cx+w*.36,h+.05,cx+w*.17,h-.5,front+.7,.12,.15,amber);
+  for(const side of [-1,1]){
+   add(cx+side*w*.46,h*.5,front+.29,.18,h-.25,.2,trim);add(cx+side*w*.46,h*.5,front+.405,.045,h*.58,.035,side<0?cyan:amber);
+   add(cx+side*(w/2+.22),h*.48,cz,.24,h-.3,.24,titanium);add(cx+side*(w/2+.34),h*.48,cz,.05,h*.6,.05,cyan);
+  }
+  const pw=Math.min(2.8,w*.2),pd=Math.min(2.2,d*.22);
+  for(const side of [-1,1]){
+   const x=cx+side*w*.22,z=cz-d*.18;add(x,h+.62,z,pw,.72,pd,dark);add(x,h+1,z,pw*.82,.08,pd*.8,trim);
+   for(let k=0;k<(mobile?2:4);k++)add(x-pw*.32+k*pw*.21,h+.65,z+pd*.51,.045,.52,.045,cyan);
+  }
+  add(cx,h+.96,cz+d*.06,.09,1.25,.09,trim);add(cx,h+1.62,cz+d*.06,.24,.12,.24,amber);
+  if(isTower)for(const side of [-1,1]){beam(cx+side*w*.34,h+.25,cx+side*w*.22,h+2.25,cz-d*.25,.2,.24,titanium);add(cx+side*w*.28,h+1.36,cz-d*.25,.075,1.55,.09,side<0?cyan:amber)}
+ }
+ for(const b of batches.values()){
+  const im=new T.InstancedMesh(unit,b.material,b.items.length);im.castShadow=deviceType==='pc'&&S.q>=2;im.receiveShadow=true;im.frustumCulled=false;
+  b.items.forEach((q,i)=>{dummy.position.set(q.x,q.y,q.z);dummy.rotation.set(q.rx,q.ry,q.rz);dummy.scale.set(q.w,q.h,q.d);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix)});
+  im.instanceMatrix.needsUpdate=true;scene.add(im);
+ }
+}
 // ---------- NIGHT ELECTRICAL LIGHTING ----------
 function buildNightLighting(){
  const warm=new T.MeshStandardMaterial({color:0xffd59a,emissive:0xffa94f,emissiveIntensity:1.8,roughness:.28,metalness:.08});
@@ -1588,6 +1635,7 @@ async function buildWorld(){
  await buildExpansionDistrict();
  await yieldStartupWork();
  architecturalDetailPass();
+ apexArenaArchitecturePass();
  if(deviceType==='pc'&&S.q>=2)architecturalRefinementPass();
  if(deviceType==='pc')premiumVisualUpgrade();
  await yieldStartupWork();
@@ -1755,22 +1803,79 @@ function msg(t){const m=$('msg');clearTimeout(m._hideTimer);m.textContent=String
 const EG={tor:new T.BoxGeometry(.5,.6,.28),pel:new T.BoxGeometry(.44,.22,.26),head:new T.SphereGeometry(.15,12,10),vis:new T.BoxGeometry(.24,.07,.1),limb:new T.BoxGeometry(.14,.5,.14),gun:new T.BoxGeometry(.07,.1,.55)};
 const ET=[{sc:1,hp:1,sp:1,col:0xff4655,hel:1,pack:0,pad:0},{sc:1.13,hp:1.5,sp:.8,col:0xffb02e,hel:2,pack:0,pad:1},{sc:.95,hp:.8,sp:1.25,col:0x39d0ff,hel:0,pack:1,pad:0},{sc:1.02,hp:1.1,sp:1.05,col:0xb26bff,hel:3,pack:1,pad:1}];
 function disposeEnemy(e){if(!e||e._resourcesDisposed)return;e._resourcesDisposed=true;if(e.g&&e.g.parent)e.g.parent.remove(e.g);if(e.g)e.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const material of new Set(e.mats||[]))try{material.dispose()}catch(error){}}
-function mkEnemy(x,z,wv){const ty=ET[Math.floor(Math.random()*4)],g=new T.Group(),parts=[],mats=[];
-const mm=(c,r,me,em)=>{const m=new T.MeshStandardMaterial({color:c,roughness:r,metalness:me,emissive:em||0});m.userData.em=em||0;mats.push(m);return m},
-dk=mm(0x252d38,.75,.2),cl=mm(0x3b4654,.85,.1),ac=mm(ty.col,.35,.4,(ty.col>>1)&0x7f7f7f),sk=mm([0xd2a98a,0xa8765a,0x8a5a3e,0xe3bfa0][Math.floor(Math.random()*4)],.65,0),vi=mm(0x101418,.2,.8,ty.col),bt=mm(0x15191f,.6,.3),hr=mm([0x2a1d14,0x111111,0x8a6a2a][Math.floor(Math.random()*3)],.9,0);
-const add=(geo,mat,x,y,z,par,head)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;(par||g).add(o);o.userData={head:!!head};parts.push(o);return o},
-Cy=(a,b,h)=>new T.CylinderGeometry(a,b,h,10),Sp=r=>new T.SphereGeometry(r,12,10),piv=(par,x,y,z)=>{const p=new T.Group();p.position.set(x,y,z);par.add(p);return p};
-const up=piv(g,0,.92,0);add(Sp(.15),dk,0,.92,0,g).scale.set(1.15,.7,.8);add(Cy(.2,.16,.5),cl,0,.3,0,up).scale.z=.62;add(new T.BoxGeometry(.41,.32,.24),ac,0,.34,0,up);add(Cy(.17,.17,.05),dk,0,.04,0,up).scale.z=.65;
-add(Cy(.045,.05,.1),sk,0,.6,0,up);add(Sp(.115),sk,0,.76,0,up,true).scale.y=1.12;add(new T.BoxGeometry(.03,.04,.04),sk,0,.75,.115,up,true);
-if(ty.hel==0){add(new T.SphereGeometry(.12,10,6,0,6.283,0,1.15),hr,0,.775,-.005,up,true);add(Sp(.012),vi,-.04,.785,.108,up,true);add(Sp(.012),vi,.04,.785,.108,up,true)}
-else{add(new T.BoxGeometry(.19,.045,.04),vi,0,.79,.095,up,true);if(ty.hel==1)add(new T.SphereGeometry(.125,12,8,0,6.283,0,1.6),dk,0,.775,0,up,true);else if(ty.hel==2)add(new T.SphereGeometry(.14,12,10,0,6.283,0,2.2),dk,0,.77,0,up,true);else add(new T.ConeGeometry(.13,.24,10),cl,0,.88,-.01,up,true)}
-if(ty.pack)add(new T.BoxGeometry(.28,.34,.13),dk,0,.32,-.2,up);
-const mkArm=s=>{const sh=piv(up,s*.26,.54,0);add(Sp(ty.pad?.1:.07),ty.pad?ac:cl,0,0,0,sh);add(Cy(.05,.042,.3),cl,0,-.15,0,sh);const el=piv(sh,0,-.3,0);add(Sp(.042),cl,0,0,0,el);add(Cy(.042,.035,.28),cl,0,-.14,0,el);add(Sp(.045),sk,0,-.3,0,el);return[sh,el]};
-const mkLeg=s=>{const hp=piv(g,s*.11,.92,0);add(Cy(.085,.065,.44),dk,0,-.22,0,hp);const kn=piv(hp,0,-.44,0);add(Sp(.06),dk,0,0,0,kn);add(Cy(.062,.045,.44),dk,0,-.22,0,kn);add(new T.BoxGeometry(.1,.08,.22),bt,0,-.46,.05,kn);return[hp,kn]};
-const[sr,er]=mkArm(-1),[sl,el]=mkArm(1),[hl,kl]=mkLeg(1),[hrr,kr]=mkLeg(-1);add(new T.BoxGeometry(.06,.09,.5),dk,0,-.3,.22,er);add(new T.BoxGeometry(.04,.05,.06),ac,0,-.3,.5,er);
-g.scale.setScalar(ty.sc);g.position.set(x,0,z);scene.add(g);const hpv=(70+wv*9)*ty.hp;
-const e={g,parts,mats,J:{up,sr,er,sl,el,hl,kl,hr:hrr,kr},hp:hpv,max:hpv,st:'patrol',t:0,age:rnd(0,6),pT:rnd(0,1),path:null,sp:(rnd(2.6,3.6)+wv*.12)*ty.sp,cd:rnd(.5,1.5),dead:0,side:Math.random()<.5?1:-1,sideT:0,stuck:0,stuckN:0,hitT:0,los:false,losT:0,wv,ph:Math.random()*6};
-e.pos=g.position;parts.forEach(p=>p.userData.e=e);return e}
+function mkEnemy(x,z,wv){
+ const ty=ET[Math.floor(Math.random()*ET.length)],g=new T.Group(),parts=[],mats=[];
+ const mm=(c,r,me,em=0)=>{const m=new T.MeshStandardMaterial({color:c,roughness:r,metalness:me,emissive:em,emissiveIntensity:em?0.7:0});m.userData.em=em;mats.push(m);return m};
+ const graphite=mm(0x111a23,.62,.48),armor=mm(0x344451,.34,.78),armorLite=mm(0x728391,.29,.86),joint=mm(0x080e14,.82,.22),accent=mm(ty.col,.28,.58,(ty.col>>1)&0x555555),visor=mm(0x07131e,.12,.72,ty.col),rubber=mm(0x090d12,.94,.05),warning=mm(0xffbd5c,.4,.52,0x4a2500);
+ const add=(geo,mat,x,y,z,par=g,head=false,scale=null,rot=null)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);if(scale)o.scale.set(...scale);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;o.userData={head:!!head};par.add(o);parts.push(o);return o};
+ const piv=(par,x,y,z)=>{const p=new T.Group();p.position.set(x,y,z);par.add(p);return p};
+ const Cy=(a,b,h,seg=12)=>new T.CylinderGeometry(a,b,h,seg),Sp=(r,seg=16)=>new T.SphereGeometry(r,seg,12),up=piv(g,0,.92,0);
+ add(Cy(.205,.255,.58,10),joint,0,.31,0,up);
+ add(new T.BoxGeometry(.48,.42,.17),armor,0,.36,.145,up);
+ add(new T.BoxGeometry(.39,.29,.075),armorLite,0,.4,.235,up,false,null,[.04,0,0]);
+ add(new T.BoxGeometry(.23,.17,.045),graphite,0,.42,.282,up);
+ add(new T.BoxGeometry(.105,.095,.035),accent,0,.43,.311,up);
+ for(const side of [-1,1]){
+  add(new T.BoxGeometry(.11,.29,.12),armor,side*.17,.29,.18,up);
+  add(new T.BoxGeometry(.075,.2,.035),accent,side*.17,.32,.25,up);
+  add(new T.BoxGeometry(.17,.12,.13),graphite,side*.13,.08,.02,up);
+ }
+ add(new T.CylinderGeometry(.19,.22,.12,10),armor,0,-.02,0,up);
+ add(Cy(.105,.12,.13),armorLite,0,.66,0,up);
+ add(Sp(.145,18),graphite,0,.79,.01,up,true,[1.02,1.1,.92]);
+ add(new T.BoxGeometry(.29,.16,.25),armor,0,.82,-.015,up,true,[1,1,1],[0,0,ty.hel===3?.08:0]);
+ add(new T.BoxGeometry(.235,.105,.055),visor,0,.79,.14,up,true);
+ add(new T.BoxGeometry(.26,.035,.075),accent,0,.875,.115,up,true);
+ add(new T.BoxGeometry(.075,.085,.07),armorLite,-.145,.77,.025,up,true);
+ add(new T.BoxGeometry(.075,.085,.07),armorLite,.145,.77,.025,up,true);
+ if(ty.hel===1){add(new T.ConeGeometry(.075,.2,5),accent,-.04,.99,-.015,up,true);add(new T.ConeGeometry(.075,.2,5),accent,.04,.99,-.015,up,true)}
+ else if(ty.hel===2){add(new T.BoxGeometry(.045,.24,.055),armorLite,0,1.01,-.03,up,true);add(new T.SphereGeometry(.045,10,8),accent,0,1.13,-.03,up,true)}
+ else if(ty.hel===3){add(new T.ConeGeometry(.12,.25,5),armorLite,0,1.01,-.015,up,true);add(new T.BoxGeometry(.055,.16,.045),accent,0,.91,.11,up,true)}
+ for(const side of [-1,1]){
+  add(new T.CylinderGeometry(.065,.065,.075,12),accent,side*.19,.78,-.01,up);
+  add(new T.BoxGeometry(.11,.19,.12),armorLite,side*.16,.42,-.19,up);
+ }
+ add(new T.BoxGeometry(.34,.4,.18),graphite,0,.36,-.205,up);
+ add(new T.BoxGeometry(.27,.31,.075),armor,0,.37,-.315,up);
+ for(const side of [-1,1]){add(Cy(.055,.065,.29),armorLite,side*.105,.4,-.36,up);add(new T.BoxGeometry(.035,.2,.04),accent,side*.105,.4,-.423,up)}
+ add(Cy(.018,.018,.32,8),accent,.18,.52,-.29,up);
+ const mkArm=side=>{
+  const sh=piv(up,side*.275,.53,0);
+  add(Sp(ty.pad?.125:.095),armorLite,0,0,0,sh,false,[1.15,.8,1]);
+  add(new T.BoxGeometry(ty.pad?.3:.23,.16,.26),ty.pad?accent:armor,0,-.035,.035,sh,false,null,[0,0,side*.1]);
+  add(new T.BoxGeometry(.075,.13,.19),warning,side*.055,-.01,.18,sh);
+  add(Cy(.075,.055,.29),graphite,0,-.16,0,sh);
+  const el=piv(sh,0,-.3,0);
+  add(Sp(.055),armor,0,0,0,el);add(Cy(.06,.045,.27),armorLite,0,-.14,.015,el);
+  add(new T.BoxGeometry(.145,.22,.105),armor,0,-.15,.065,el,false,null,[.12,0,0]);
+  add(new T.BoxGeometry(.11,.08,.11),accent,0,-.14,.125,el);add(Sp(.06),joint,0,-.3,.015,el);
+  return [sh,el];
+ };
+ const mkLeg=side=>{
+  const hip=piv(g,side*.12,.92,0);
+  add(Cy(.12,.085,.43),graphite,0,-.215,0,hip);
+  add(new T.BoxGeometry(.19,.28,.19),armor,0,-.21,.035,hip,false,null,[0,0,side*-.06]);
+  add(new T.BoxGeometry(.16,.15,.05),accent,0,-.24,.145,hip);
+  const kn=piv(hip,0,-.43,0);
+  add(Sp(.075),joint,0,0,.015,kn);add(new T.BoxGeometry(.19,.19,.11),armorLite,0,-.015,.07,kn,false,null,[.08,0,0]);
+  add(Cy(.085,.06,.38),armor,0,-.215,0,kn);
+  add(new T.BoxGeometry(.14,.24,.1),graphite,0,-.23,.065,kn);
+  add(new T.BoxGeometry(.12,.035,.03),accent,0,-.25,.12,kn);
+  add(new T.BoxGeometry(.17,.09,.29),rubber,0,-.455,.06,kn);add(new T.BoxGeometry(.18,.045,.24),armorLite,0,-.49,.07,kn);
+  return [hip,kn];
+ };
+ const [sr,er]=mkArm(-1),[sl,el]=mkArm(1),[hl,kl]=mkLeg(1),[hrr,kr]=mkLeg(-1);
+ add(new T.BoxGeometry(.11,.13,.38),graphite,.245,1.18,.31);
+ add(new T.BoxGeometry(.075,.075,.31),armorLite,.245,1.19,.61);
+ add(new T.BoxGeometry(.045,.045,.34),graphite,.245,1.245,.79);
+ add(new T.BoxGeometry(.065,.18,.09),joint,.245,1.04,.39);
+ add(new T.BoxGeometry(.075,.035,.12),accent,.245,1.29,.48);
+ add(new T.BoxGeometry(.09,.045,.035),accent,-.29,1.5,.11);add(new T.BoxGeometry(.06,.04,.035),warning,.29,1.5,.11);
+ g.scale.setScalar(ty.sc);g.position.set(x,0,z);scene.add(g);
+ const hpv=(70+wv*9)*ty.hp;
+ const e={g,parts,mats,J:{up,sr,er,sl,el,hl,kl,hr:hrr,kr},hp:hpv,max:hpv,st:'patrol',t:0,age:rnd(0,6),pT:rnd(0,1),path:null,sp:(rnd(2.6,3.6)+wv*.12)*ty.sp,cd:rnd(.5,1.5),dead:0,side:Math.random()<.5?1:-1,sideT:0,stuck:0,stuckN:0,hitT:0,los:false,losT:0,wv,ph:Math.random()*6};
+ e.pos=g.position;parts.forEach(p=>p.userData.e=e);return e;
+}
 function animE(e,mvd,spd,dt){const J=e.J,amp=mvd?Math.min(1,spd/2.4):0;e.ph2=(e.ph2||0)+dt*(mvd?2+spd*2.2:0);const w=Math.sin(e.ph2),w2=-w,b=e.hitT>0?e.hitT/.12:0,kk=e.kick>0?e.kick/.12:0;
 J.hl.rotation.x=-w*.75*amp;J.hr.rotation.x=-w2*.75*amp;J.kl.rotation.x=Math.max(0,w)*1.1*amp+.05;J.kr.rotation.x=Math.max(0,w2)*1.1*amp+.05;
 J.up.rotation.x=.08*amp-b*.4-kk*.05;J.up.position.y=.92+Math.abs(w)*.03*amp;J.up.rotation.y=Math.sin(e.ph2*.5)*.08*amp;
@@ -3215,96 +3320,73 @@ function makeNameTexture(id,crown){
   const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;return tex;
 }
 function createPlayerAvatar(id,crown=false){
-  const g=new T.Group();
-  const mats={
-    armor:new T.MeshStandardMaterial({color:0x263746,roughness:.38,metalness:.72}),
-    armor2:new T.MeshStandardMaterial({color:0x536574,roughness:.3,metalness:.82}),
-    dark:new T.MeshStandardMaterial({color:0x0d151d,roughness:.74,metalness:.28}),
-    cloth:new T.MeshStandardMaterial({color:0x18232e,roughness:.9,metalness:.08}),
-    skin:new T.MeshStandardMaterial({color:0xc99574,roughness:.72}),
-    visor:new T.MeshPhysicalMaterial({color:0x071d2d,roughness:.12,metalness:.42,transparent:true,opacity:.38,clearcoat:1,clearcoatRoughness:.05,emissive:0x063d4b,emissiveIntensity:.22,depthWrite:false}),
-    trim:new T.MeshStandardMaterial({color:0x39e6ff,roughness:.26,metalness:.65,emissive:0x087d91,emissiveIntensity:.8}),
-    gold:new T.MeshStandardMaterial({color:0xd2a34a,roughness:.24,metalness:.9}),
-    rubber:new T.MeshStandardMaterial({color:0x080d12,roughness:.94,metalness:.04})
-  };
-  const mesh=(geo,mat,x,y,z,scale=null,rot=null)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);if(scale)o.scale.set(...scale);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
-  const sphere=(mat,x,y,z,sx,sy,sz)=>mesh(new T.SphereGeometry(1,20,16),mat,x,y,z,[sx,sy,sz]);
-  const cylinder=(mat,a,b,r1,r2,seg=12)=>{const v=new T.Vector3().subVectors(b,a),o=new T.Mesh(new T.CylinderGeometry(r1,r2,v.length(),seg),mat);o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());o.castShadow=o.receiveShadow=true;g.add(o);return o};
-  // Boots, armored legs and articulated knee plates.
-  for(const side of [-1,1]){
-    const x=side*.19;
-    mesh(new T.BoxGeometry(.27,.22,.43),mats.rubber,x,.12,.07,[1,1,1],[0,0,0]);
-    mesh(new T.BoxGeometry(.235,.45,.25),mats.cloth,x,.43,0);
-    sphere(mats.armor2,x,.66,0,.145,.18,.15);
-    mesh(new T.BoxGeometry(.25,.25,.29),mats.armor,x,.87,.005,[1,1,1],[.08,0,0]);
-    mesh(new T.BoxGeometry(.255,.06,.035),mats.trim,x,.87,.158);
-    cylinder(mats.dark,new T.Vector3(x,.97,0),new T.Vector3(x,1.46,0),.115,.15,14);
-    sphere(mats.gold,x,.95,.08,.11,.07,.05);
-  }
-  // Waist rig, belt, mag pouches and armored chest shell.
-  mesh(new T.BoxGeometry(.53,.27,.31),mats.dark,0,1.04,0);
-  mesh(new T.BoxGeometry(.61,.58,.38),mats.armor,0,1.39,0);
-  sphere(mats.armor,0,1.55,0,.33,.31,.23);
-  mesh(new T.BoxGeometry(.45,.36,.035),mats.armor2,0,1.42,.205);
-  mesh(new T.BoxGeometry(.34,.22,.04),mats.dark,0,1.43,.232);
-  mesh(new T.BoxGeometry(.23,.09,.035),mats.trim,0,1.46,.258);
-  for(const side of [-1,1]){
-    mesh(new T.BoxGeometry(.14,.24,.11),mats.dark,side*.22,1.19,.235);
-    mesh(new T.BoxGeometry(.13,.19,.08),mats.gold,side*.22,1.2,.29);
-    mesh(new T.BoxGeometry(.1,.22,.12),mats.armor2,side*.31,1.45,0,[1,1,1],[0,0,side*.14]);
-    // Shoulder and forearm armor, elbows, gloves.
-    sphere(mats.armor2,side*.39,1.57,0,.19,.17,.18);
-    mesh(new T.BoxGeometry(.29,.12,.27),mats.trim,side*.39,1.62,.02,[1,1,1],[0,0,side*.12]);
-    cylinder(mats.cloth,new T.Vector3(side*.4,1.44,0),new T.Vector3(side*.47,1.12,.06),.095,.115,12);
-    sphere(mats.dark,side*.47,1.1,.06,.105,.12,.1);
-    cylinder(mats.armor,new T.Vector3(side*.47,1.07,.06),new T.Vector3(side*.49,.78,.13),.07,.095,12);
-    mesh(new T.BoxGeometry(.2,.16,.19),mats.armor2,side*.49,.79,.13,[1,1,1],[0,0,side*.08]);
-    sphere(mats.rubber,side*.49,.68,.15,.1,.1,.1);
-    // forearm status strips
-    mesh(new T.BoxGeometry(.17,.035,.13),mats.trim,side*.48,.91,.19);
-  }
-  // Tactical backpack with antenna and top grab handle.
-  mesh(new T.BoxGeometry(.42,.55,.22),mats.dark,0,1.35,-.27);
-  mesh(new T.BoxGeometry(.34,.36,.08),mats.armor2,0,1.4,-.42);
-  mesh(new T.BoxGeometry(.11,.32,.1),mats.gold,-.13,1.4,-.48);
-  mesh(new T.BoxGeometry(.11,.32,.1),mats.gold,.13,1.4,-.48);
-  cylinder(mats.trim,new T.Vector3(.18,1.5,-.35),new T.Vector3(.18,1.85,-.35),.018,.018,8);
-  // Helmet, cheek guards, visor and illuminated brow.
-  sphere(mats.skin,0,1.91,.025,.19,.22,.17);
-  sphere(mats.skin,0,1.835,.145,.145,.105,.085);
-  sphere(mats.skin,0,1.91,.194,.034,.052,.035);
-  const eyeWhite=new T.MeshStandardMaterial({color:0xe7e0d5,roughness:.38}),iris=new T.MeshStandardMaterial({color:0x263f4b,roughness:.3}),mouth=new T.MeshStandardMaterial({color:0x563a35,roughness:.85});
-  for(const side of [-1,1]){sphere(eyeWhite,side*.071,1.968,.175,.038,.024,.014);sphere(iris,side*.071,1.968,.188,.014,.018,.008);mesh(new T.BoxGeometry(.075,.018,.025),mats.dark,side*.071,2.006,.168,[1,1,1],[0,0,side*-.08]);sphere(mats.skin,side*.14,1.88,.09,.045,.065,.045)}
-  mesh(new T.BoxGeometry(.09,.012,.012),mouth,0,1.855,.22);
-  sphere(mats.dark,0,2.02,-.005,.235,.22,.205);
-  mesh(new T.BoxGeometry(.43,.12,.35),mats.armor2,0,2.1,-.005);
-  mesh(new T.BoxGeometry(.32,.13,.045),mats.visor,0,1.98,.164);
-  mesh(new T.BoxGeometry(.34,.035,.04),mats.trim,0,2.055,.18);
-  for(const side of [-1,1]){
-    sphere(mats.armor2,side*.22,1.91,0,.07,.12,.12);
-    mesh(new T.BoxGeometry(.08,.17,.1),mats.gold,side*.2,1.9,.015);
-  }
-  mesh(new T.BoxGeometry(.14,.09,.07),mats.dark,0,1.82,.16);
-  mesh(new T.BoxGeometry(.09,.025,.025),mats.trim,0,1.82,.201);
-  // Shoulder serial marks, chest emblem and a visible third-person tactical rifle.
-  mesh(new T.BoxGeometry(.16,.035,.018),mats.gold,0,1.67,.215);
-  mesh(new T.BoxGeometry(.06,.1,.025),mats.trim,0,1.34,.25);
-  const gunSteel=new T.MeshStandardMaterial({color:0x687582,roughness:.28,metalness:.9});
-  const gunDark=new T.MeshStandardMaterial({color:0x111820,roughness:.72,metalness:.22});
-  const gunAccent=new T.MeshStandardMaterial({color:0x39e6ff,roughness:.25,metalness:.7,emissive:0x075b70,emissiveIntensity:.65});
-  mesh(new T.BoxGeometry(.13,.14,.48),gunSteel,.2,1.42,.39);
-  mesh(new T.BoxGeometry(.105,.11,.36),gunDark,.2,1.42,.72);
-  mesh(new T.BoxGeometry(.045,.045,.43),gunSteel,.2,1.51,.79);
-  mesh(new T.BoxGeometry(.07,.24,.12),gunDark,.2,1.25,.48,[1,1,1],[.12,0,0]);
-  mesh(new T.BoxGeometry(.06,.09,.12),gunDark,.2,1.48,.23);
-  mesh(new T.BoxGeometry(.12,.035,.18),gunDark,.2,1.53,.52);
-  mesh(new T.BoxGeometry(.055,.07,.09),gunAccent,.2,1.58,.53);
-  mesh(new T.BoxGeometry(.014,.018,.14),gunSteel,.2,1.62,.78);
-  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;const shadowCtx=shadowCanvas.getContext('2d'),shadowGrad=shadowCtx.createRadialGradient(64,64,4,64,64,62);shadowGrad.addColorStop(0,'rgba(0,0,0,.48)');shadowGrad.addColorStop(.42,'rgba(0,0,0,.2)');shadowGrad.addColorStop(1,'rgba(0,0,0,0)');shadowCtx.fillStyle=shadowGrad;shadowCtx.fillRect(0,0,128,128);const contactShadowTexture=new T.CanvasTexture(shadowCanvas),contactShadowMaterial=new T.MeshBasicMaterial({map:contactShadowTexture,transparent:true,depthWrite:false,opacity:.82}),contactShadow=new T.Mesh(new T.PlaneGeometry(1.35,.92),contactShadowMaterial);contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.025;g.add(contactShadow);
-  const map=makeNameTexture(id,crown),labelMaterial=new T.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:true}),label=new T.Sprite(labelMaterial);
-  label.position.set(0,2.62,0);label.scale.set(3.45,.75,1);g.add(label);
-  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  return {g,label,id,crown,lastSeen:Date.now(),labelKey:String(id)+'|'+!!crown,ownedMaterials:[...Object.values(mats),eyeWhite,iris,mouth,gunSteel,gunDark,gunAccent,contactShadowMaterial,labelMaterial],ownedTextures:[contactShadowTexture,map]};
+ const g=new T.Group();
+ const mats={
+  undersuit:new T.MeshStandardMaterial({color:0x101923,roughness:.86,metalness:.16}),
+  armor:new T.MeshPhysicalMaterial({color:0x263b4a,roughness:.34,metalness:.78,clearcoat:.28,clearcoatRoughness:.2}),
+  armorLite:new T.MeshPhysicalMaterial({color:0x718493,roughness:.27,metalness:.86,clearcoat:.42}),
+  ceramic:new T.MeshStandardMaterial({color:0x172630,roughness:.48,metalness:.52}),
+  visor:new T.MeshPhysicalMaterial({color:0x041522,roughness:.1,metalness:.52,transparent:true,opacity:.92,clearcoat:1,clearcoatRoughness:.025,emissive:0x063e55,emissiveIntensity:.34,depthWrite:false}),
+  cyan:new T.MeshStandardMaterial({color:0x39e6ff,roughness:.22,metalness:.62,emissive:0x087d91,emissiveIntensity:1.05}),
+  amber:new T.MeshStandardMaterial({color:0xffbd65,roughness:.3,metalness:.68,emissive:0x8a3b08,emissiveIntensity:.3}),
+  rubber:new T.MeshStandardMaterial({color:0x080d12,roughness:.96,metalness:.04}),
+  gunSteel:new T.MeshStandardMaterial({color:0x8999a4,roughness:.25,metalness:.94}),
+  gunDark:new T.MeshStandardMaterial({color:0x101820,roughness:.68,metalness:.28}),
+  gunGlow:new T.MeshStandardMaterial({color:0x7dfff0,roughness:.2,metalness:.64,emissive:0x087e91,emissiveIntensity:.85})
+ };
+ const mesh=(geo,mat,x,y,z,scale=null,rot=null)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);if(scale)o.scale.set(...scale);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+ const box=(mat,x,y,z,w,h,d,rot=null)=>mesh(new T.BoxGeometry(w,h,d),mat,x,y,z,null,rot);
+ const sphere=(mat,x,y,z,sx,sy,sz)=>mesh(new T.SphereGeometry(1,20,16),mat,x,y,z,[sx,sy,sz]);
+ const cylinder=(mat,a,b,r1,r2,seg=12)=>{const v=new T.Vector3().subVectors(b,a),o=new T.Mesh(new T.CylinderGeometry(r1,r2,v.length(),seg),mat);o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());o.castShadow=o.receiveShadow=true;g.add(o);return o};
+ for(const side of [-1,1]){
+  const x=side*.19;
+  box(mats.rubber,x,.12,.08,.3,.22,.44);box(mats.armor,x,.26,.06,.27,.13,.36);sphere(mats.undersuit,x,.49,0,.13,.25,.13);
+  cylinder(mats.undersuit,new T.Vector3(x,.55,0),new T.Vector3(x,.91,0),.112,.145,14);
+  box(mats.armor,x,.72,.045,.25,.32,.26,[.06,0,side*.035]);box(mats.armorLite,x,.72,.18,.18,.23,.055,[.06,0,side*.035]);
+  box(mats.cyan,x,.73,.215,.11,.035,.025);sphere(mats.ceramic,x,.98,0,.14,.14,.14);
+  cylinder(mats.rubber,new T.Vector3(x,1.01,0),new T.Vector3(x,1.34,0),.115,.15,14);
+  box(mats.armorLite,x,1.18,.08,.22,.22,.27,[.05,0,side*.04]);box(mats.amber,x,1.18,.225,.16,.035,.025);
+ }
+ box(mats.undersuit,0,1.04,0,.55,.27,.34);box(mats.armor,0,1.13,.02,.62,.25,.39);box(mats.ceramic,0,1.34,0,.56,.4,.34);
+ sphere(mats.armor,0,1.48,0,.31,.29,.22);box(mats.armorLite,0,1.4,.19,.47,.34,.12,[.04,0,0]);
+ box(mats.ceramic,0,1.4,.26,.35,.23,.055);box(mats.cyan,0,1.43,.296,.18,.075,.025);box(mats.amber,0,1.17,.215,.47,.045,.035);
+ for(const side of [-1,1]){
+  box(mats.undersuit,side*.24,1.19,.2,.13,.2,.12);box(mats.armorLite,side*.245,1.2,.275,.13,.16,.045);
+  box(mats.ceramic,side*.31,1.39,0,.14,.27,.21,[0,0,side*.12]);box(mats.armor,side*.37,1.52,.015,.34,.24,.3,[0,0,side*.13]);
+  box(side<0?mats.cyan:mats.amber,side*.37,1.56,.18,.22,.06,.035,[0,0,side*.12]);
+  cylinder(mats.undersuit,new T.Vector3(side*.39,1.42,0),new T.Vector3(side*.47,1.12,.045),.105,.12,12);
+  sphere(mats.ceramic,side*.47,1.1,.045,.12,.13,.12);cylinder(mats.armor,new T.Vector3(side*.47,1.07,.045),new T.Vector3(side*.49,.79,.12),.075,.1,12);
+  box(mats.armorLite,side*.49,.9,.14,.21,.23,.19,[0,0,side*.06]);box(mats.cyan,side*.49,.91,.245,.14,.035,.025);
+  sphere(mats.rubber,side*.49,.68,.13,.105,.1,.105);box(mats.armor,side*.49,.72,.17,.19,.1,.16);
+ }
+ box(mats.undersuit,0,1.37,-.25,.43,.55,.24);box(mats.armorLite,0,1.4,-.405,.37,.42,.075);
+ for(const side of [-1,1]){
+  cylinder(mats.ceramic,new T.Vector3(side*.15,1.2,-.36),new T.Vector3(side*.15,1.64,-.36),.075,.085,12);
+  box(mats.cyan,side*.15,1.43,-.45,.045,.28,.025);box(mats.amber,side*.15,1.67,-.31,.12,.06,.1);
+ }
+ cylinder(mats.cyan,new T.Vector3(.19,1.55,-.3),new T.Vector3(.19,1.92,-.3),.018,.018,8);sphere(mats.amber,.19,1.94,-.3,.035,.035,.035);
+ sphere(mats.undersuit,0,1.92,.005,.22,.24,.2);sphere(mats.armor,0,1.96,0,.235,.225,.205);
+ box(mats.armorLite,0,2.105,-.01,.43,.11,.33);box(mats.ceramic,0,2.015,.165,.39,.17,.08);
+ box(mats.visor,0,1.98,.214,.345,.115,.045);box(mats.cyan,0,2.075,.213,.29,.025,.035);box(mats.amber,0,1.89,.226,.12,.022,.025);
+ for(const side of [-1,1]){
+  sphere(mats.armorLite,side*.22,1.93,.005,.065,.12,.12);box(mats.ceramic,side*.22,1.93,.1,.085,.15,.11,[0,0,side*.1]);
+  box(mats.cyan,side*.22,1.94,.16,.045,.065,.025);
+ }
+ box(mats.ceramic,0,1.81,.16,.17,.105,.1);
+ box(mats.gunDark,.22,1.43,.39,.14,.15,.47);box(mats.gunSteel,.22,1.45,.68,.1,.095,.36);
+ box(mats.gunDark,.22,1.45,.89,.065,.07,.16);box(mats.gunSteel,.22,1.5,.965,.035,.035,.16);
+ box(mats.gunDark,.22,1.28,.48,.075,.22,.14,[.12,0,0]);box(mats.gunDark,.22,1.54,.48,.12,.045,.16);
+ box(mats.gunGlow,.22,1.585,.49,.07,.035,.08);box(mats.gunGlow,.22,1.43,.69,.035,.035,.14);
+ const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;
+ const shadowCtx=shadowCanvas.getContext('2d'),shadowGrad=shadowCtx.createRadialGradient(64,64,4,64,64,62);
+ shadowGrad.addColorStop(0,'rgba(0,0,0,.48)');shadowGrad.addColorStop(.42,'rgba(0,0,0,.2)');shadowGrad.addColorStop(1,'rgba(0,0,0,0)');
+ shadowCtx.fillStyle=shadowGrad;shadowCtx.fillRect(0,0,128,128);
+ const contactShadowTexture=new T.CanvasTexture(shadowCanvas),contactShadowMaterial=new T.MeshBasicMaterial({map:contactShadowTexture,transparent:true,depthWrite:false,opacity:.82});
+ const contactShadow=new T.Mesh(new T.PlaneGeometry(1.35,.92),contactShadowMaterial);contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.025;g.add(contactShadow);
+ const map=makeNameTexture(id,crown),labelMaterial=new T.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:true}),label=new T.Sprite(labelMaterial);
+ label.position.set(0,2.62,0);label.scale.set(3.45,.75,1);g.add(label);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ return {g,label,id,crown,lastSeen:Date.now(),labelKey:String(id)+'|'+!!crown,ownedMaterials:[...Object.values(mats),contactShadowMaterial,labelMaterial],ownedTextures:[contactShadowTexture,map]};
 }
 function disposePlayerAvatar(avatar){if(!avatar||avatar._resourcesDisposed)return;avatar._resourcesDisposed=true;if(avatar.g&&avatar.g.parent)avatar.g.parent.remove(avatar.g);if(avatar.g)avatar.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const texture of new Set(avatar.ownedTextures||[]))try{texture.dispose()}catch(error){}for(const material of new Set(avatar.ownedMaterials||[]))try{material.dispose()}catch(error){}}
 function setAvatarNameTexture(avatar,id,crown){if(!avatar||!avatar.label)return;const previous=avatar.label.material.map;if(previous)try{previous.dispose()}catch(e){}if(avatar.ownedTextures){const i=avatar.ownedTextures.indexOf(previous);if(i>=0)avatar.ownedTextures.splice(i,1)}const next=makeNameTexture(id,crown);avatar.label.material.map=next;avatar.label.material.needsUpdate=true;if(avatar.ownedTextures)avatar.ownedTextures.push(next);avatar.labelKey=String(id)+'|'+!!crown;avatar.crown=!!crown}
