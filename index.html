@@ -2180,7 +2180,7 @@ cur='';setWeapon('rifle');$('hurt').style.opacity=0;state='play';fb=isTouchDevic
   if(localAvatar){localAvatar.g.position.copy(P);localAvatar.g.rotation.y=yaw+Math.PI;refreshLocalAvatar()}if(firebaseJoinPromise)firebaseJoinPromise.then(()=>{if(state==='play'&&mode===m)sendFirebasePlayerState(true)}).catch(error=>addRuntimeError(error,'warn','firebase-join'));if(isTouchDevice()){fb=true;locked=true}else lock();updateDeviceUI()}
 
 function nextWave(){wave++;if(wave>10){end(true);return}wvLeft=3+wave*2;spawnQ=wvLeft;spT=2;$('wv').textContent='WAVE '+wave+' / 10';msg('WAVE '+wave);snd('wave');if(wave>1){hp=Math.min(100,hp+30);WK.forEach(w=>wst[w].r+=WD[w].mag)}}
-function end(win){if(state!='play')return;const endedRun=runId;$('friendChat').classList.remove('visible');if(localAvatar)localAvatar.g.visible=false;flying=false;$('flightIndicator').classList.remove('visible');if(consoleVisible){consoleVisible=false;$('consoleWindow').classList.remove('open')}state=win?'res':'over';sendLocalPlayerState();if(mode===3||mode===4)sendFirebasePlayerState(true);clearRocketProjectiles();document.exitPointerLock&&document.exitPointerLock();$('hud').style.display='none';S.best=Math.max(S.best||0,score);save();$('scope').style.display='none';if(win){snd('win');const resultRun=runId,centerX=P.x,centerZ=P.z;for(let i=0;i<10;i++)setTimeout(()=>{if(resultRun===runId&&state==='res')emit(new T.Vector3(centerX+rnd(-9,9),rnd(4,10),centerZ+rnd(-9,9)),40,[0xffd24a,0x39e6ff,0xff4655][i%3],9,.15,1,1.5)},i*350)}
+function end(win){if(state!='play')return;const endedRun=runId;$('friendChat').classList.remove('visible');if(localAvatar)localAvatar.g.visible=false;flying=false;$('flightIndicator').classList.remove('visible');if(consoleVisible){consoleVisible=false;$('consoleWindow').classList.remove('open')}state=win?'res':'over';if(mode===4)partyStarted=false;sendLocalPlayerState();if(mode===3||mode===4)sendFirebasePlayerState(true);clearRocketProjectiles();document.exitPointerLock&&document.exitPointerLock();$('hud').style.display='none';S.best=Math.max(S.best||0,score);save();$('scope').style.display='none';if(win){snd('win');const resultRun=runId,centerX=P.x,centerZ=P.z;for(let i=0;i<10;i++)setTimeout(()=>{if(resultRun===runId&&state==='res')emit(new T.Vector3(centerX+rnd(-9,9),rnd(4,10),centerZ+rnd(-9,9)),40,[0xffd24a,0x39e6ff,0xff4655][i%3],9,.15,1,1.5)},i*350)}
 if(win){showRes(true)}else{show('over')}
 setTimeout(()=>{if(runId!==endedRun||state==='play')return;enemies.forEach(disposeEnemy);enemies.length=0;clearRocketProjectiles()},0)
 }
@@ -2274,6 +2274,13 @@ function drawMM(){
  mc.drawImage(MB,0,0);
  for(const e of enemies)if(!e.dead&&(e.st==='fight'||Math.hypot(e.g.position.x-P.x,e.g.position.z-P.z)<22)){
   mc.fillStyle='#ff4655';mc.fillRect(mmCoord(e.g.position.x)-2,mmCoord(e.g.position.z)-2,4,4)
+ }
+ // Teammates and opponents remain visible on the minimap in online matches.
+ if(mode===3||mode===4)for(const remote of remotePlayers.values()){
+  if(!remote||!remote.g)continue;
+  const x=mmCoord(remote.g.position.x),z=mmCoord(remote.g.position.z);
+  mc.fillStyle=mode===4?'#ffd166':'#7dc8ff';mc.strokeStyle='#07111b';mc.lineWidth=1.2;
+  mc.beginPath();mc.arc(x,z,3.1,0,Math.PI*2);mc.fill();mc.stroke();
  }
  mc.save();mc.translate(mmCoord(P.x),mmCoord(P.z));mc.rotate(-yaw);mc.fillStyle='#7dfff0';mc.beginPath();mc.moveTo(0,-6);mc.lineTo(4,4);mc.lineTo(-4,4);mc.fill();mc.restore()
 }
