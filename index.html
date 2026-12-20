@@ -1969,6 +1969,29 @@ animE(e,mvd,spd,dt);return false}
 /* ---------- player combat ---------- */
 function hurt(d,from){if(state!='play'||godMode)return;let remaining=d;const absorbed=Math.min(shield,remaining);shield=Math.max(0,shield-absorbed);remaining-=absorbed;hp-=remaining;hp=Math.max(0,hp);hurtT=.5;shake=.25;snd('hurt',.9);if(from){const dm=document.createElement('div');dm.className='dm';dm.style.transform='rotate('+(-(Math.atan2(from.x-P.x,from.z-P.z)-yaw-Math.PI))+'rad)';$('hud').appendChild(dm);setTimeout(()=>dm.remove(),950)}$('hurt').style.opacity=1;if(hp<=0){hp=0;end(false)}}
 const rc=new T.Raycaster(),mzW=new T.Vector3(),_d=new T.Vector3();
+function validatePvpDamageEvent(event,selfSession){
+  if(!event||String(event.targetSession||'')!==String(selfSession||''))return null;
+  const senderSession=String(event.senderSession||'');
+  if(!senderSession||senderSession===String(selfSession||''))return null;
+  const senderState=firebaseRoomPlayers&&firebaseRoomPlayers[senderSession];
+  if(!senderState||String(senderState.sessionId||'')!==senderSession||Number(senderState.mode)!==4||
+     String(senderState.partyCode||'')!==String(partyCode)||senderState.active===false)return null;
+  const weapon=WD[String(event.weapon||'')],damage=Number(event.damage),headshot=!!event.headshot;
+  if(!weapon||!Number.isFinite(damage)||damage<=0)return null;
+  const maxDamage=weapon.explosive?210:weapon.d*(headshot?2:1);
+  if(damage>maxDamage+1||!!weapon.explosive!==(String(event.kind||'')==='rocket'))return null;
+  const coords=[event.fromX,event.fromY,event.fromZ,event.hitX,event.hitY,event.hitZ].map(Number);
+  if(!coords.every(Number.isFinite))return null;
+  const [fromX,fromY,fromZ,hitX,hitY,hitZ]=coords;
+  const senderOrigin=new T.Vector3(Number(senderState.x),Number(senderState.y)+1.2,Number(senderState.z));
+  if(![senderOrigin.x,senderOrigin.y,senderOrigin.z].every(Number.isFinite))return null;
+  const from=new T.Vector3(fromX,fromY,fromZ),hitPoint=new T.Vector3(hitX,hitY,hitZ);
+  if(senderOrigin.distanceTo(from)>5)return null;
+  if(Math.hypot(fromX-P.x,fromZ-P.z)>weapon.rng+10)return null;
+  const hitDistance=hitPoint.distanceTo(new T.Vector3(P.x,P.y+1.05,P.z));
+  if(hitDistance>(weapon.explosive?10.5:3.5))return null;
+  return {damage:Math.min(300,damage),headshot,from,attacker:String(event.attacker||senderState.name||senderState.playerId||'PLAYER').slice(0,16),weapon:String(event.weapon)};
+}
 function sendPvpDamage(targetSession,damage,headshot=false,point=null,kind='bullet'){
   if(mode!==4||!targetSession||!window.FBNet||!firebaseCurrentPath)return false;
   const target=String(targetSession),own=String(window.FBNet.sessionId||''),amount=Math.max(0,Math.min(300,Number(damage)||0));
@@ -2113,7 +2136,7 @@ function shoot(){
     }
     tracer(mzW,hp2);
   }
-  if(s.m===0&&s.r>0)setTimeout(()=>{if(state==='play')reload()},300)
+  if(s.m===0&&s.r>0){const scheduledRun=runId;setTimeout(()=>{if(state==='play'&&scheduledRun===runId)reload()},300)}
 }
 function boom(b){if(b.dead)return;b.dead=1;b.hp=0;b.o.visible=false;b.c.y2=-1;b.c.y1=-2;const p=b.o.position.clone();p.y=.8;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const gx=Math.floor(p.x+MAP_RADIUS)+i,gz=Math.floor(p.z+MAP_RADIUS)+j;if(gx>=0&&gz>=0&&gx<GN&&gz<GN)GB[gz*GN+gx]=blockedG(gx-(MAP_RADIUS-.5),gz-(MAP_RADIUS-.5))?1:0}emit(p,40,0xff8a30,9,.2,3,.7);emit(p,30,0xffe08a,6,.14,2,.5);emit(p,18,0x444444,3,.8,-.5,1.8,1);emit(p,18,0x777777,5,.5,-.2,1.4,1);
 boomL.position.copy(p);boomL.color.setHex(0xff9a40);boomL.intensity=8;boomT=.35;snd('boom',1.2);shake=.5;
@@ -3088,30 +3111,10 @@ async function joinFirebaseChannelForMode(targetMode = mode, lobby = false) {
         if (!event) return;
         if (event.type === "chat") renderRoomChat(event);
         else if(event.type==='pvpDamage'&&targetMode===4&&mode===4&&state==='play'&&String(event.targetSession||'')===String(api.sessionId||'')){
-          const senderSession=String(event.senderSession||'');
-          if(!senderSession||senderSession===String(api.sessionId||''))return;
-          // Only an active player registered in this exact party room may deal damage.
-          const senderState=firebaseRoomPlayers&&firebaseRoomPlayers[senderSession];
-          if(!senderState||String(senderState.sessionId||'')!==senderSession||Number(senderState.mode)!==4||
-             String(senderState.partyCode||'')!==String(partyCode)||senderState.active===false)return;
-          const weapon=WD[String(event.weapon||'')],damage=Number(event.damage),headshot=!!event.headshot;
-          if(!weapon||!Number.isFinite(damage)||damage<=0)return;
-          const maxDamage=weapon.explosive?210:weapon.d*(headshot?2:1);
-          if(damage>maxDamage+1||!!weapon.explosive!==(String(event.kind||'')==='rocket'))return;
-          const coords=[event.fromX,event.fromY,event.fromZ,event.hitX,event.hitY,event.hitZ].map(Number);
-          if(!coords.every(Number.isFinite))return;
-          const [fromX,fromY,fromZ,hitX,hitY,hitZ]=coords;
-          const senderOrigin=new T.Vector3(Number(senderState.x),Number(senderState.y)+1.2,Number(senderState.z));
-          const from=new T.Vector3(fromX,fromY,fromZ),hitPoint=new T.Vector3(hitX,hitY,hitZ);
-          if(![senderOrigin.x,senderOrigin.y,senderOrigin.z].every(Number.isFinite))return;
-          if(senderOrigin.distanceTo(from)>5)return;
-          const attackDistance=Math.hypot(fromX-P.x,fromZ-P.z);
-          if(attackDistance>weapon.rng+10)return;
-          const hitDistance=hitPoint.distanceTo(new T.Vector3(P.x,P.y+1.05,P.z));
-          if(hitDistance>(weapon.explosive?10.5:3.5))return;
-          const safeDamage=Math.min(300,damage),attacker=String(event.attacker||senderState.name||senderState.playerId||'PLAYER').slice(0,16);
-          showNetworkMessage('PvP',attacker+' に攻撃されました');
-          hurt(safeDamage,from);sendFirebasePlayerState(true);
+          const validated=validatePvpDamageEvent(event,api.sessionId);
+          if(!validated)return;
+          showNetworkMessage('PvP',validated.attacker+' に攻撃されました');
+          hurt(validated.damage,validated.from);sendFirebasePlayerState(true);
         }
         else if (event.type === "devObject") receiveDeveloperObject(event, null, true);
         else if (event.type === "weather" && event.crown) setRainState(!!event.rain, Number(event.duration) || 0);
