@@ -2059,7 +2059,7 @@ function shoot(){
   if(mode===3)return;const w=WD[cur],s=wst[cur];if(rlT>0||cd>0||swT>0)return;
   if(s.m<=0&&!infiniteAmmo){snd('click');cd=.25;reload();return}
   if(!infiniteAmmo)s.m--;cd=w.r;vmW[cur].userData.bk=1;flashT=.07;MF.visible=true;MF.rotation.z=Math.random()*6;FL.intensity=2.5;snd(cur,.9);noiseX=P.x;noiseZ=P.z;noiseT=gtime;
-  if(w.explosive){launchRocket();if(s.m===0&&s.r>0){const scheduledRun=runId;setTimeout(()=>{if(state==='play'&&scheduledRun===runId)reload()},350)}return}
+  if(w.explosive){launchRocket();if(s.m===0&&s.r>0){const scheduledRun=runId,scheduledWeapon=cur;setTimeout(()=>{if(state==='play'&&scheduledRun===runId&&cur===scheduledWeapon)reload()},350)}return}
   recP+=w.rec*(zoom?.5:1);pitch+=w.rec*.6;yaw+=rnd(-1,1)*w.rec*.3;VM.position.z+=.04+w.rec;shake=Math.max(shake,.04+w.rec);
   cam.updateMatrixWorld();
   if(viewMode==='third'){
@@ -2136,7 +2136,7 @@ function shoot(){
     }
     tracer(mzW,hp2);
   }
-  if(s.m===0&&s.r>0){const scheduledRun=runId;setTimeout(()=>{if(state==='play'&&scheduledRun===runId)reload()},300)}
+  if(s.m===0&&s.r>0){const scheduledRun=runId,scheduledWeapon=cur;setTimeout(()=>{if(state==='play'&&scheduledRun===runId&&cur===scheduledWeapon)reload()},300)}
 }
 function boom(b){if(b.dead)return;b.dead=1;b.hp=0;b.o.visible=false;b.c.y2=-1;b.c.y1=-2;const p=b.o.position.clone();p.y=.8;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const gx=Math.floor(p.x+MAP_RADIUS)+i,gz=Math.floor(p.z+MAP_RADIUS)+j;if(gx>=0&&gz>=0&&gx<GN&&gz<GN)GB[gz*GN+gx]=blockedG(gx-(MAP_RADIUS-.5),gz-(MAP_RADIUS-.5))?1:0}emit(p,40,0xff8a30,9,.2,3,.7);emit(p,30,0xffe08a,6,.14,2,.5);emit(p,18,0x444444,3,.8,-.5,1.8,1);emit(p,18,0x777777,5,.5,-.2,1.4,1);
 boomL.position.copy(p);boomL.color.setHex(0xff9a40);boomL.intensity=8;boomT=.35;snd('boom',1.2);shake=.5;
