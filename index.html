@@ -4222,6 +4222,9 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
       const metaRef = ref(db, `${path}/meta`);
       const metaSnapshot = await get(metaRef);
       const meta = metaSnapshot.exists() ? metaSnapshot.val() : null;
+      if (path.startsWith("rooms/party_") && !meta) {
+        throw new Error("この部屋は存在しません");
+      }
       if (meta && meta.closed === true) {
         throw new Error("この部屋は閉じられています");
       }
@@ -4261,8 +4264,9 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{completeGameStartup()}));</
         // where a host closes a room after our first meta read but before we
         // finish joining it.
         const latestMetaSnapshot = await get(metaRef);
-        if (latestMetaSnapshot.exists() && latestMetaSnapshot.val()?.closed === true) {
-          throw new Error("この部屋は参加処理中に閉じられました");
+        if ((path.startsWith("rooms/party_") && !latestMetaSnapshot.exists()) ||
+            (latestMetaSnapshot.exists() && latestMetaSnapshot.val()?.closed === true)) {
+          throw new Error("この部屋は参加処理中に閉じられたか、削除されました");
         }
       } catch (error) {
         await remove(playerRef).catch(() => {});
