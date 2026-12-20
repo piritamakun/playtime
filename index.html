@@ -1992,12 +1992,12 @@ function validatePvpDamageEvent(event,selfSession){
   if(hitDistance>(weapon.explosive?10.5:3.5))return null;
   return {damage:Math.min(300,damage),headshot,from,attacker:String(event.attacker||senderState.name||senderState.playerId||'PLAYER').slice(0,16),weapon:String(event.weapon)};
 }
-function sendPvpDamage(targetSession,damage,headshot=false,point=null,kind='bullet'){
+function sendPvpDamage(targetSession,damage,headshot=false,point=null,kind='bullet',weaponName=cur){
   if(mode!==4||!targetSession||!window.FBNet||!firebaseCurrentPath)return false;
   const target=String(targetSession),own=String(window.FBNet.sessionId||''),amount=Math.max(0,Math.min(300,Number(damage)||0));
   if(!amount||!target||target===own)return false;
   try{
-    const pending=window.FBNet.sendEvent({type:'pvpDamage',targetSession:target,damage:amount,headshot:!!headshot,kind:String(kind||'bullet'),weapon:cur,attacker:playerId||'PLAYER',
+    const pending=window.FBNet.sendEvent({type:'pvpDamage',targetSession:target,damage:amount,headshot:!!headshot,kind:String(kind||'bullet'),weapon:String(weaponName||cur),attacker:playerId||'PLAYER',
       fromX:P.x,fromY:P.y+1.2,fromZ:P.z,hitX:point&&Number(point.x)||0,hitY:point&&Number(point.y)||0,hitZ:point&&Number(point.z)||0});
     if(pending&&typeof pending.catch==='function')pending.catch(error=>addRuntimeError(error,'warn','pvp-damage-send'));
     return true;
@@ -2013,7 +2013,7 @@ function launchRocket(){
   for(let i=0;i<4;i++){const f=new T.Mesh(new T.BoxGeometry(.012,.16,.2),new T.MeshStandardMaterial({color:0x242e35,metalness:.45,roughness:.55}));f.position.set(0,0,.31);f.rotation.z=i*Math.PI/2;g.add(f)}
   const glowMat=new T.MeshBasicMaterial({color:0xff9c43});const flame=new T.Mesh(new T.ConeGeometry(.055,.24,10),glowMat);flame.rotation.x=Math.PI/2;flame.position.z=.56;g.add(flame);
   const dir=new T.Vector3(0,0,-1).applyQuaternion(cam.quaternion).normalize();g.position.copy(cam.position).addScaledVector(dir,.9);g.quaternion.copy(cam.quaternion);scene.add(g);
-  rocketProjectiles.push({g,dir,speed:42,life:4.5});snd('rocket',1);noiseX=P.x;noiseZ=P.z;noiseT=gtime;shake=.18;
+  rocketProjectiles.push({g,dir,speed:42,life:WD.rocket.rng/42,weapon:cur});snd('rocket',1);noiseX=P.x;noiseZ=P.z;noiseT=gtime;shake=.18;
 }
 function pointSegDistance(p,a,b){const ab=b.clone().sub(a),den=ab.lengthSq()||1,t=Math.max(0,Math.min(1,p.clone().sub(a).dot(ab)/den)),closest=a.clone().addScaledVector(ab,t);return p.distanceTo(closest)}
 // Networked player hit zones do not depend on visible mesh triangles or animation.
@@ -2035,7 +2035,7 @@ function rayAvatarBodyHit(origin,direction,avatar,maxDistance){
 }
 function rocketExplode(o){const p=o.g.position.clone();disposeRocket(o);emit(p,58,0xff8a30,10,.2,3,.8);emit(p,44,0xffd98a,7,.12,2,.55);emit(p,30,0x41484c,4,.65,-.35,1.5,1);boomL.position.copy(p);boomL.color.setHex(0xff9a40);boomL.intensity=10;boomT=.42;shake=.5;snd('boom',1.25);
   for(const e of enemies)if(!e.dead){const d=e.g.position.distanceTo(p);if(d<8){const at=e.g.position.clone();at.y=1.25;dmgE(e,Math.max(8,210*(1-d/8)),false,at)}}
-  if(mode===4)for(const [remoteId,remote] of remotePlayers){if(!remote||!remote.g||!remote.sessionId)continue;const d=remote.g.position.distanceTo(p);if(d<8)sendPvpDamage(remote.sessionId,Math.max(12,210*(1-d/8)),false,p,'rocket');}
+  if(mode===4)for(const [remoteId,remote] of remotePlayers){if(!remote||!remote.g||!remote.sessionId)continue;const d=remote.g.position.distanceTo(p);if(d<8)sendPvpDamage(remote.sessionId,Math.max(12,210*(1-d/8)),false,p,'rocket',o.weapon||'rocket');}
   let changedBuilding=false;for(const part of [...breakableMeshes])if(part.visible){const d=part.position.distanceTo(p);if(d<8.5)changedBuilding=damageBuildingPart(part,p.clone().lerp(part.position,.5),260*(1-d/8.5),false)||changedBuilding}
   if(changedBuilding){try{gbuild();mmBase()}catch(error){addRuntimeError(error,'warn','building-collision-rebuild')}}
   for(const b of barrels)if(!b.dead&&b.hp>0&&b.o.position.distanceTo(p)<4.5){const rid=runId;setTimeout(()=>{if(rid===runId&&state==='play')boom(b)},80)}
