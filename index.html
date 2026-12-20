@@ -1974,7 +1974,7 @@ function sendPvpDamage(targetSession,damage,headshot=false,point=null,kind='bull
   const target=String(targetSession),own=String(window.FBNet.sessionId||''),amount=Math.max(0,Math.min(300,Number(damage)||0));
   if(!amount||!target||target===own)return false;
   try{
-    const pending=window.FBNet.sendEvent({type:'pvpDamage',targetSession:target,damage:amount,headshot:!!headshot,kind:String(kind||'bullet'),attacker:playerId||'PLAYER',
+    const pending=window.FBNet.sendEvent({type:'pvpDamage',targetSession:target,damage:amount,headshot:!!headshot,kind:String(kind||'bullet'),weapon:cur,attacker:playerId||'PLAYER',
       fromX:P.x,fromY:P.y+1.2,fromZ:P.z,hitX:point&&Number(point.x)||0,hitY:point&&Number(point.y)||0,hitZ:point&&Number(point.z)||0});
     if(pending&&typeof pending.catch==='function')pending.catch(error=>addRuntimeError(error,'warn','pvp-damage-send'));
     return true;
@@ -2318,7 +2318,7 @@ if(flyActive){
 }else{
   if(moving){const l=Math.hypot(f,s),fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);mv(P,(fx*f+rx*s)/l*sp*dt,(fz*f+rz*s)/l*sp*dt,.4,bodyHeight)}
   for(const e of enemies)if(!e.dead){const ex=P.x-e.g.position.x,ez=P.z-e.g.position.z,ed=Math.hypot(ex,ez);if(ed<.8&&ed>.001)mv(P,ex/ed*(.8-ed),ez/ed*(.8-ed),.4,bodyHeight)}
-  vy-=22*dt;P.y+=vy*dt;if(vy>0)for(const c of C)if(c.y1>0&&P.x+.38>c.x1&&P.x-.38<c.x2&&P.z+.38>c.z1&&P.z-.38<c.z2&&P.y+bodyHeight>c.y1&&P.y+bodyHeight-vy*dt<=c.y1+.01){P.y=c.y1-1.7;vy=0}
+  vy-=22*dt;P.y+=vy*dt;if(vy>0)for(const c of C)if(c.y1>0&&P.x+.38>c.x1&&P.x-.38<c.x2&&P.z+.38>c.z1&&P.z-.38<c.z2&&P.y+bodyHeight>c.y1&&P.y+bodyHeight-vy*dt<=c.y1+.01){P.y=c.y1-bodyHeight;vy=0}
   const g=gnd(P.x,P.z,P.y,.38);if(P.y<=g){if(!onG&&vy<-5)snd('land',1);P.y=g;vy=0;onG=true}else if(vy!=0&&P.y>g+.05)onG=false;
 }
 if(moving&&(onG||flyActive)){bobT+=dt*sp*1.7;const st=Math.floor(bobT/Math.PI);if(st!=lastStep){lastStep=st;if(onG)snd('step',sp>6?1.4:.8)}}bobA+=((moving&&(onG||flyActive)?1:0)-bobA)*Math.min(1,dt*8);
@@ -2980,6 +2980,7 @@ function playerSnapshot(){return {type:'state',playerId:playerId||'PLAYER',displ
 let firebaseCurrentPath = null;
 let firebaseRoomPlayers = {};
 let firebaseChannelBusy = false;
+let firebaseJoinEpoch = 0;
 let firebaseLastSnapshot = null;
 let firebaseLastHeartbeatAt = 0;
 
@@ -3034,8 +3035,18 @@ async function joinFirebaseChannelForMode(targetMode = mode, lobby = false) {
   if (targetMode === 4 && !/^\d{4}$/.test(roomCode)) throw new Error("パーティーの部屋番号が設定されていません");
   const path = targetMode === 4 ? `rooms/party_${roomCode}` : "rooms/friend_match";
   if (firebaseCurrentPath === path) return true;
-  if (firebaseChannelBusy) throw new Error("Firebase の部屋切り替え中です");
+  if (firebaseChannelBusy) {
+    // A Firebase onMeta callback can request the same room while the first join is finishing.
+    // Wait for that operation instead of failing the match with a false "room switching" error.
+    const waitUntil = Date.now() + 5000;
+    while (firebaseChannelBusy && Date.now() < waitUntil) {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    if (firebaseCurrentPath === path) return true;
+    if (firebaseChannelBusy) throw new Error("Firebase の部屋切り替えがタイムアウトしました");
+  }
   firebaseChannelBusy = true;
+  const joinEpoch = ++firebaseJoinEpoch;
   try {
     const initial = {
       ...playerSnapshot(),
@@ -3079,13 +3090,28 @@ async function joinFirebaseChannelForMode(targetMode = mode, lobby = false) {
         else if(event.type==='pvpDamage'&&targetMode===4&&mode===4&&state==='play'&&String(event.targetSession||'')===String(api.sessionId||'')){
           const senderSession=String(event.senderSession||'');
           if(!senderSession||senderSession===String(api.sessionId||''))return;
-          const damage=Number(event.damage);
-          if(Number.isFinite(damage)&&damage>0){
-            const safeDamage=Math.max(0,Math.min(300,damage)),attacker=String(event.attacker||'PLAYER').slice(0,16);
-            const coords=[event.fromX,event.fromY,event.fromZ].map(Number),from=coords.every(Number.isFinite)?new T.Vector3(...coords):null;
-            showNetworkMessage('PvP',attacker+' に攻撃されました');
-            hurt(safeDamage,from);sendFirebasePlayerState(true);
-          }
+          // Only an active player registered in this exact party room may deal damage.
+          const senderState=firebaseRoomPlayers&&firebaseRoomPlayers[senderSession];
+          if(!senderState||String(senderState.sessionId||'')!==senderSession||Number(senderState.mode)!==4||
+             String(senderState.partyCode||'')!==String(partyCode)||senderState.active===false)return;
+          const weapon=WD[String(event.weapon||'')],damage=Number(event.damage),headshot=!!event.headshot;
+          if(!weapon||!Number.isFinite(damage)||damage<=0)return;
+          const maxDamage=weapon.explosive?210:weapon.d*(headshot?2:1);
+          if(damage>maxDamage+1||!!weapon.explosive!==(String(event.kind||'')==='rocket'))return;
+          const coords=[event.fromX,event.fromY,event.fromZ,event.hitX,event.hitY,event.hitZ].map(Number);
+          if(!coords.every(Number.isFinite))return;
+          const [fromX,fromY,fromZ,hitX,hitY,hitZ]=coords;
+          const senderOrigin=new T.Vector3(Number(senderState.x),Number(senderState.y)+1.2,Number(senderState.z));
+          const from=new T.Vector3(fromX,fromY,fromZ),hitPoint=new T.Vector3(hitX,hitY,hitZ);
+          if(![senderOrigin.x,senderOrigin.y,senderOrigin.z].every(Number.isFinite))return;
+          if(senderOrigin.distanceTo(from)>5)return;
+          const attackDistance=Math.hypot(fromX-P.x,fromZ-P.z);
+          if(attackDistance>weapon.rng+10)return;
+          const hitDistance=hitPoint.distanceTo(new T.Vector3(P.x,P.y+1.05,P.z));
+          if(hitDistance>(weapon.explosive?10.5:3.5))return;
+          const safeDamage=Math.min(300,damage),attacker=String(event.attacker||senderState.name||senderState.playerId||'PLAYER').slice(0,16);
+          showNetworkMessage('PvP',attacker+' に攻撃されました');
+          hurt(safeDamage,from);sendFirebasePlayerState(true);
         }
         else if (event.type === "devObject") receiveDeveloperObject(event, null, true);
         else if (event.type === "weather" && event.crown) setRainState(!!event.rain, Number(event.duration) || 0);
@@ -3115,6 +3141,11 @@ async function joinFirebaseChannelForMode(targetMode = mode, lobby = false) {
         }
       }
     });
+    if (joinEpoch !== firebaseJoinEpoch || mode !== targetMode || (targetMode === 4 && partyCode !== roomCode)) {
+      // The player left or switched modes while the database join was pending.
+      await api.leaveChannel(false);
+      return false;
+    }
     firebaseCurrentPath = path;
     firebaseLastSnapshot={...initial};firebaseLastHeartbeatAt=Date.now();
     updatePeerStatus();
@@ -3125,6 +3156,8 @@ async function joinFirebaseChannelForMode(targetMode = mode, lobby = false) {
 }
 
 function leaveFirebaseChannel(deleteWholeRoom = false) {
+  // Invalidate any join that has not finished yet; it will clean itself up after the await.
+  firebaseJoinEpoch++;
   const apiPromise = window.FBNet ? Promise.resolve(window.FBNet) : window.FBNetReady;
   if (!apiPromise) return;
   Promise.resolve(apiPromise).then(api => api.leaveChannel(!!deleteWholeRoom))
